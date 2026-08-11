@@ -63,6 +63,30 @@ class ServerTest(unittest.TestCase):
         self.assertIn("갱신 완료", res["log"])
         self.assertTrue(res["note_path"].endswith(".md"))
 
+    def test_open_folder_route(self):
+        from unittest import mock
+        called = {}
+        with mock.patch.object(server, "_open_path",
+                               lambda t: (called.__setitem__("t", t) or True)):
+            _req(self.base("/api/config"), "POST",
+                 {"note_dir": "/x", "runner": "native", "repos": []})
+            st, body = _req(self.base("/api/open-folder"), "POST",
+                            {"path": "/home/u/proj"})
+        self.assertEqual(st, 200)
+        self.assertTrue(json.loads(body)["ok"])
+        self.assertEqual(called["t"], "/home/u/proj")   # ~ 확장 대상 아님 → 그대로
+
+    def test_pick_folder_route(self):
+        from unittest import mock
+        from types import SimpleNamespace
+        with mock.patch.object(server.subprocess, "run",
+                               lambda *a, **k: SimpleNamespace(stdout="/picked/dir\n")):
+            st, body = _req(self.base("/api/pick-folder"), "POST", {"initial": ""})
+        self.assertEqual(st, 200)
+        d = json.loads(body)
+        self.assertTrue(d["ok"])
+        self.assertEqual(d["path"], "/picked/dir")
+
 class ExpandHomeTest(unittest.TestCase):
     def test_native_expands_tilde(self):
         self.assertEqual(server._expand_home("~/x", "native"),

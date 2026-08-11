@@ -56,13 +56,8 @@ def run_engine(cfg):
             note_path = line.split(":", 1)[1].strip()
     return {"ok": p.returncode == 0, "log": out.strip(), "note_path": note_path}
 
-def open_note(cfg, note_path):
-    if not note_path:
-        return False
-    runner = config.resolve_runner(cfg)
-    target = note_path
-    if runner == "wsl" and note_path.startswith("/"):
-        target = config.to_win(note_path)
+def _open_path(target):
+    """탐색기/파인더로 파일이나 폴더를 연다."""
     try:
         if os.name == "nt":
             os.startfile(target)                       # noqa
@@ -73,6 +68,42 @@ def open_note(cfg, note_path):
         return True
     except Exception:
         return False
+
+def open_note(cfg, note_path):
+    if not note_path:
+        return False
+    runner = config.resolve_runner(cfg)
+    target = note_path
+    if runner == "wsl" and note_path.startswith("/"):
+        target = config.to_win(note_path)
+    return _open_path(target)
+
+def open_folder(cfg, path):
+    """설정에 적힌 폴더(노트폴더/저장소)를 탐색기로 열어 존재를 눈으로 확인하게."""
+    if not path:
+        return False
+    runner = config.resolve_runner(cfg)
+    target = _expand_home(path, runner)                # ~ 확장
+    if os.name == "nt" and target.startswith("/"):
+        target = config.to_win(target)                 # posix/wsl → Windows 경로
+    return _open_path(target)
+
+def pick_folder(initial):
+    """네이티브 폴더 선택 다이얼로그(별도 프로세스)를 띄우고 고른 경로를 돌려준다."""
+    init = initial or ""
+    if os.name == "nt" and init.startswith("/"):
+        init = config.to_win(init)                     # 다이얼로그 시작폴더는 Windows 경로
+    try:
+        r = subprocess.run([sys.executable, "-m", "commitomato.pick_folder", init],
+                           capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", cwd=ROOT)
+    except Exception:
+        return ""
+    picked = (r.stdout or "").strip()
+    # WSL 폴더(\\wsl.localhost\..)를 골랐으면 posix 경로로 되돌려 저장소 경로로 쓰기 좋게
+    if picked and os.name == "nt" and picked.replace("/", "\\").lower().startswith("\\\\wsl"):
+        picked = config.to_wsl(picked)
+    return picked
 
 class Handler(BaseHTTPRequestHandler):
     config_path = None                          # make_server가 주입
@@ -128,6 +159,13 @@ class Handler(BaseHTTPRequestHandler):
             cfg = config.load_config(self.config_path)
             ok = open_note(cfg, self._json_body().get("note_path"))
             return self._send(200, json.dumps({"ok": ok}))
+        if self.path == "/api/open-folder":
+            cfg = config.load_config(self.config_path)
+            ok = open_folder(cfg, self._json_body().get("path"))
+            return self._send(200, json.dumps({"ok": ok}))
+        if self.path == "/api/pick-folder":
+            picked = pick_folder(self._json_body().get("initial", ""))
+            return self._send(200, json.dumps({"ok": bool(picked), "path": picked}))
         if self.path == "/api/quit":
             self._send(200, json.dumps({"ok": True}))
             import threading

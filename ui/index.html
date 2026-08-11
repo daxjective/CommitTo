@@ -221,8 +221,35 @@
 
   .settings label{display:block;font-size:12px;color:var(--text-sub);margin-bottom:8px;}
   .settings input{width:100%;padding:8px;border-radius:8px;border:2px solid var(--key-white-shadow);font-family:inherit;margin-top:4px;}
-  .repo-row{display:flex;gap:6px;margin-bottom:6px;}
-  .repo-row input{flex:1;}
+
+  /* 설정(⚙) 버튼 — 눈에 띄게 라벨 달기 */
+  .header-btns{display:flex;gap:8px;}
+  .btn-settings{background:#fff;color:var(--tomato-shadow);font-size:12px;font-weight:700;padding:8px 12px;border-radius:8px;
+    box-shadow:inset 0 0 0 2px var(--tomato-red),0 4px 0 var(--key-white-shadow),0 6px 10px rgba(0,0,0,0.05);}
+  .btn-settings:active{box-shadow:inset 0 0 0 2px var(--tomato-red),0 0 0 var(--key-white-shadow);}
+
+  /* 경로 입력 + [📂][찾기] 한 줄 */
+  .path-row{display:flex;gap:6px;align-items:center;margin-top:4px;}
+  .path-row input{flex:1;margin-top:0;}
+  .btn-mini{font-size:12px;padding:9px 10px;border-radius:8px;background:var(--key-white);color:var(--text-main);white-space:nowrap;
+    box-shadow:inset 0 2px 0 #fff,0 3px 0 var(--key-white-shadow);}
+  .btn-mini:active{box-shadow:inset 0 2px 0 #fff,0 0 0 var(--key-white-shadow);transform:translateY(3px);}
+  .btn-pick{color:var(--tomato-shadow);font-weight:700;box-shadow:inset 0 0 0 2px var(--tomato-red),0 3px 0 var(--key-white-shadow);}
+  .btn-pick:active{box-shadow:inset 0 0 0 2px var(--tomato-red),0 0 0 var(--key-white-shadow);transform:translateY(3px);}
+
+  /* 저장소 = 카드(경로줄 + 이메일/삭제줄) */
+  .repo-row{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;padding:8px;
+    border:1px solid var(--key-white-shadow);border-radius:10px;background:#fff;}
+  .meta-row{display:flex;gap:6px;align-items:center;}
+  .meta-row input{flex:1;margin-top:0;}
+  .btn-del{font-size:12px;padding:9px 12px;border-radius:8px;background:var(--key-white);color:var(--text-sub);white-space:nowrap;
+    box-shadow:inset 0 2px 0 #fff,0 3px 0 var(--key-white-shadow);}
+  .btn-del:active{box-shadow:inset 0 2px 0 #fff,0 0 0 var(--key-white-shadow);transform:translateY(3px);}
+
+  /* 저장 / 취소 나란히 */
+  .settings-actions{display:flex;gap:10px;margin-top:16px;}
+  .settings-actions #btnSaveCfg{flex:1;padding:12px;}
+  .settings-actions #btnCancelCfg{padding:12px 20px;}
 
 </style>
 </head>
@@ -234,8 +261,10 @@
       <div class="title">🍅 근무일지 자동 초안</div>
       <div class="subtitle">대상: 이번 달 (오늘 날짜 기준 자동) · 저장소·설정: ⚙ 설정</div>
     </div>
-    <button class="keycap btn-close" id="btnSettings" title="설정">⚙</button>
-    <button class="keycap btn-close" onclick="window.close()">ESC</button>
+    <div class="header-btns">
+      <button class="keycap btn-settings" id="btnSettings" title="이름·이메일·노트폴더·저장소 설정">⚙ 설정</button>
+      <button class="keycap btn-close" onclick="window.close()">ESC</button>
+    </div>
   </div>
 
   <div class="controls">
@@ -256,10 +285,16 @@
   <div class="settings" id="settingsView" style="display:none;margin-top:16px;">
     <label>이름 <input id="fName"></label>
     <label>이메일 <input id="fEmail"></label>
-    <label>노트 폴더 <input id="fNoteDir" placeholder="/mnt/c/.../01.ais 또는 C:\..."></label>
+    <label>노트 폴더</label>
+    <div class="path-row">
+      <input id="fNoteDir" placeholder="/mnt/c/.../01.ais 또는 C:\...">
+      <button type="button" class="keycap btn-mini" data-open="fNoteDir" title="이 폴더를 탐색기로 열기">📂</button>
+      <button type="button" class="keycap btn-mini btn-pick" data-pick="fNoteDir" title="폴더 선택창 열기">찾기</button>
+    </div>
+    <label style="margin-top:14px;">저장소 (여러 개 가능)</label>
     <div id="repoList"></div>
     <button class="keycap btn-secondary" id="btnAddRepo">+ 저장소 추가</button>
-    <div style="margin-top:12px;">
+    <div class="settings-actions">
       <button class="keycap btn-primary" id="btnSaveCfg">저장</button>
       <button class="keycap btn-close" id="btnCancelCfg">취소</button>
     </div>
@@ -376,6 +411,29 @@
 
   // === 설정 화면 로드/저장 ===
   const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  // 붙여넣기 정리: 양끝 따옴표/공백 + 끝 슬래시 제거.
+  // (폴더명에 점이 있을 수 있어 — 예: 01.ais — 파일 자동 제거는 하지 않는다. 정확한 폴더는 [찾기] 사용)
+  const normPath = v => String(v).trim().replace(/^["']+|["']+$/g,'').trim().replace(/[\\/]+$/,'');
+
+  async function pickInto(input){
+    try{
+      const r = await fetch('/api/pick-folder',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({initial:input.value.trim()})});
+      const d = await r.json();
+      if(d.path) input.value = d.path;
+    }catch(e){ appendLog('<span class="highlight">폴더 선택창을 열 수 없습니다 (tkinter 없음?).</span>'); }
+  }
+  async function openFolder(path){
+    path = normPath(path); if(!path) return;
+    await fetch('/api/open-folder',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({path})});
+  }
+  function wirePath(input){
+    input.addEventListener('change',()=>{ input.value = normPath(input.value); });
+    input.addEventListener('paste',()=>setTimeout(()=>{ input.value = normPath(input.value); },0));
+  }
+
   async function loadCfg(){
     const c = await (await fetch('/api/config')).json();
     $('fName').value=c.name||''; $('fEmail').value=c.email||''; $('fNoteDir').value=c.note_dir||'';
@@ -385,23 +443,37 @@
   }
   function addRepoRow(r){
     const row=document.createElement('div'); row.className='repo-row';
-    row.innerHTML=`<input class="rp" placeholder="~/repo/path" value="${(r.path||'')}">
-      <input class="re" placeholder="이메일(선택)" value="${(r.email!=null?r.email:'')}">
-      <button class="keycap btn-close rx">×</button>`;
+    row.innerHTML=`
+      <div class="path-row">
+        <input class="rp" placeholder="~/repo/path" value="${esc(r.path||'')}">
+        <button type="button" class="keycap btn-mini rp-open" title="이 폴더를 탐색기로 열기">📂</button>
+        <button type="button" class="keycap btn-mini btn-pick rp-pick" title="폴더 선택창 열기">찾기</button>
+      </div>
+      <div class="meta-row">
+        <input class="re" placeholder="이메일 필터(선택 — 비우면 전체 커밋)" value="${esc(r.email!=null?r.email:'')}">
+        <button type="button" class="keycap btn-del rx" title="이 저장소 삭제">삭제</button>
+      </div>`;
+    const rp = row.querySelector('.rp');
     row.querySelector('.rx').onclick=()=>row.remove();
+    row.querySelector('.rp-open').onclick=()=>openFolder(rp.value);
+    row.querySelector('.rp-pick').onclick=()=>pickInto(rp);
+    wirePath(rp);
     $('repoList').appendChild(row);
   }
   $('btnAddRepo').onclick=()=>addRepoRow({});
   $('btnSettings').onclick=async()=>{await loadCfg(); $('settingsView').style.display='block';};
   $('btnCancelCfg').onclick=()=>$('settingsView').style.display='none';
+  document.querySelector('[data-open="fNoteDir"]').onclick=()=>openFolder($('fNoteDir').value);
+  document.querySelector('[data-pick="fNoteDir"]').onclick=()=>pickInto($('fNoteDir'));
+  wirePath($('fNoteDir'));
   $('btnSaveCfg').onclick=async()=>{
     const repos=[...document.querySelectorAll('.repo-row')].map(row=>{
-      const p=row.querySelector('.rp').value.trim(); const e=row.querySelector('.re').value.trim();
+      const p=normPath(row.querySelector('.rp').value); const e=row.querySelector('.re').value.trim();
       return p?{path:p, ...(e?{email:e}:{})}:null;
     }).filter(Boolean);
     const cur=await (await fetch('/api/config')).json();
     const body={...cur, name:$('fName').value.trim(), email:$('fEmail').value.trim(),
-      note_dir:$('fNoteDir').value.trim(), repos};
+      note_dir:normPath($('fNoteDir').value), repos};
     await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     $('settingsView').style.display='none';
     appendLog('<span class="success">⚙ 설정 저장됨.</span>');
