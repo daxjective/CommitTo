@@ -13,7 +13,7 @@ git 커밋 이력을 모아 **근무일지 자동 초안**을 만들어주는 �
 
 ```bash
 # 1) clone
-git clone <이 저장소 URL> CommiTomato
+git clone https://github.com/daxjective/CommiTomato.git CommiTomato
 cd CommiTomato
 
 # 2) config.json 만들기 (예시 복사 후 편집)
@@ -60,7 +60,7 @@ CommiTomato.bat
 WSL 브리지 없이 파이썬이 직접 엔진을 실행합니다.
 
 ```bash
-git clone <이 저장소 URL> CommiTomato
+git clone https://github.com/daxjective/CommiTomato.git CommiTomato
 cd CommiTomato
 cp config.example.json config.json
 $EDITOR config.json          # email / note_dir / repos 채우기
