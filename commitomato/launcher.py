@@ -30,12 +30,16 @@ def main():
     port = find_free_port(HOST, PORTS)
     srv = server.make_server(HOST, port, config.DEFAULT_CONFIG_PATH)
     url = f"http://{HOST}:{port}/"
+    print(f"CommiTomato → {url}", flush=True)
     t = threading.Thread(target=srv.serve_forever, daemon=True)
     t.start()
     time.sleep(0.3)
     cmd = browser_command(url)
     if cmd:
-        subprocess.Popen(cmd)
+        try:
+            subprocess.Popen(cmd)
+        except Exception:
+            webbrowser.open(url)              # 앱모드 실행 실패 시 폴백
     else:
         webbrowser.open(url)                 # 기본 브라우저 탭 폴백
     try:

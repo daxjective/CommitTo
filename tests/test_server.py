@@ -1,4 +1,5 @@
 import json, os, tempfile, threading, unittest, urllib.request
+from unittest import mock
 from commitomato import server
 
 def _req(url, method="GET", data=None):
@@ -61,6 +62,38 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(res["ok"], res["log"])
         self.assertIn("갱신 완료", res["log"])
         self.assertTrue(res["note_path"].endswith(".md"))
+
+class ExpandHomeTest(unittest.TestCase):
+    def test_native_expands_tilde(self):
+        self.assertEqual(server._expand_home("~/x", "native"),
+                         os.path.expanduser("~/x"))
+
+    def test_non_tilde_passthrough(self):
+        self.assertEqual(server._expand_home("/abs/path", "native"), "/abs/path")
+        self.assertEqual(server._expand_home("C:\\Users\\me\\notes", "native"),
+                         "C:\\Users\\me\\notes")
+
+    def test_repo_arg_preserves_email_suffix(self):
+        self.assertEqual(
+            server._expand_repo_arg("~/x:me@e.com", "native"),
+            os.path.expanduser("~/x") + ":me@e.com")
+
+    def test_repo_arg_no_email_passthrough(self):
+        self.assertEqual(
+            server._expand_repo_arg("~/x", "native"),
+            os.path.expanduser("~/x"))
+
+    @mock.patch("commitomato.server._wsl_home", return_value="/home/tester")
+    def test_wsl_expands_tilde_with_wsl_home(self, _mock_home):
+        self.assertEqual(server._expand_home("~/ais/qa", "wsl"),
+                         "/home/tester/ais/qa")
+
+    @mock.patch("commitomato.server._wsl_home", return_value="/home/tester")
+    def test_wsl_repo_arg_preserves_email_suffix(self, _mock_home):
+        self.assertEqual(
+            server._expand_repo_arg("~/ais/qa:me@e.com", "wsl"),
+            "/home/tester/ais/qa:me@e.com")
+
 
 if __name__ == "__main__":
     unittest.main()

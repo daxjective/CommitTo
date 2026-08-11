@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-import json, os, subprocess, sys, platform
+import functools, json, os, subprocess, sys, platform
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -9,9 +9,34 @@ ROOT = os.path.dirname(config.PKG_DIR)          # repo 루트
 UI_DIR = os.path.join(ROOT, "ui")
 ENGINE = os.path.join(config.PKG_DIR, "engine.py")
 
+@functools.lru_cache(maxsize=1)
+def _wsl_home():
+    r = subprocess.run(["wsl", "bash", "-lc", 'printf %s "$HOME"'],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return (r.stdout or "").strip()
+
+def _expand_home(path, runner):
+    if not path or not path.startswith("~"):
+        return path
+    if runner == "wsl":
+        home = _wsl_home()
+        return home + path[1:] if home else path
+    return os.path.expanduser(path)
+
+def _expand_repo_arg(ra, runner):
+    # ra is "path" or "path:author@email"
+    if ":" in ra:
+        head, tail = ra.rsplit(":", 1)
+        if "@" in tail:
+            return f"{_expand_home(head, runner)}:{tail}"
+    return _expand_home(ra, runner)
+
 def run_engine(cfg):
     runner = config.resolve_runner(cfg)
     note, scan, repo_args, title = config.build_engine_args(cfg, date.today())
+    scan = _expand_home(scan, runner)
+    repo_args = [_expand_repo_arg(ra, runner) for ra in repo_args]
+    note = _expand_home(note, runner)
     if runner == "wsl":
         engine = config.to_wsl(ENGINE)
         note_arg = config.to_wsl(note) if config.looks_windows(note) else note
