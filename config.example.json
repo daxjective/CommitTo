@@ -1,0 +1,11 @@
+{
+  "name": "홍길동",
+  "email": "me@example.com",
+  "note_dir": "C:\\Users\\me\\Documents\\notes",
+  "note_prefix": "근무일지",
+  "runner": "auto",
+  "repos": [
+    { "path": "~/work/repo-a" },
+    { "path": "~/work/shared-repo", "email": "me@example.com" }
+  ]
+}
