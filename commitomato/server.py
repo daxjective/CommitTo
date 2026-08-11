@@ -1,11 +1,53 @@
 # -*- coding: utf-8 -*-
-import json, os
+import json, os, subprocess, sys, platform
+from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from commitomato import config
 
 ROOT = os.path.dirname(config.PKG_DIR)          # repo 루트
 UI_DIR = os.path.join(ROOT, "ui")
+ENGINE = os.path.join(config.PKG_DIR, "engine.py")
+
+def run_engine(cfg):
+    runner = config.resolve_runner(cfg)
+    note, scan, repo_args, title = config.build_engine_args(cfg, date.today())
+    if runner == "wsl":
+        engine = config.to_wsl(ENGINE)
+        note_arg = config.to_wsl(note) if config.looks_windows(note) else note
+        cmd = ["wsl", "python3", engine, "--note", note_arg,
+               "--scan-repo", scan, "--title", title]
+    else:
+        cmd = [sys.executable, ENGINE, "--note", note,
+               "--scan-repo", scan, "--title", title]
+    for ra in repo_args:
+        cmd += ["--repo", ra]
+    p = subprocess.run(cmd, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    out = (p.stdout or "") + (p.stderr or "")
+    note_path = None
+    for line in out.splitlines():
+        if line.startswith("갱신 완료:"):
+            note_path = line.split(":", 1)[1].strip()
+    return {"ok": p.returncode == 0, "log": out.strip(), "note_path": note_path}
+
+def open_note(cfg, note_path):
+    if not note_path:
+        return False
+    runner = config.resolve_runner(cfg)
+    target = note_path
+    if runner == "wsl" and note_path.startswith("/"):
+        target = config.to_win(note_path)
+    try:
+        if os.name == "nt":
+            os.startfile(target)                       # noqa
+        elif platform.system() == "Darwin":
+            subprocess.Popen(["open", target])
+        else:
+            subprocess.Popen(["xdg-open", target])
+        return True
+    except Exception:
+        return False
 
 class Handler(BaseHTTPRequestHandler):
     config_path = None                          # make_server가 주입
@@ -54,6 +96,18 @@ class Handler(BaseHTTPRequestHandler):
             cfg = self._json_body()
             config.save_config(cfg, self.config_path)
             return self._send(200, json.dumps({"ok": True}))
+        if self.path == "/api/update":
+            cfg = config.load_config(self.config_path)
+            return self._send(200, json.dumps(run_engine(cfg), ensure_ascii=False))
+        if self.path == "/api/open":
+            cfg = config.load_config(self.config_path)
+            ok = open_note(cfg, self._json_body().get("note_path"))
+            return self._send(200, json.dumps({"ok": ok}))
+        if self.path == "/api/quit":
+            self._send(200, json.dumps({"ok": True}))
+            import threading
+            threading.Thread(target=self.server.shutdown, daemon=True).start()
+            return
         return self._send(404, json.dumps({"ok": False, "error": "unknown route"}))
 
 def make_server(host, port, config_path):

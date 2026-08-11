@@ -39,5 +39,28 @@ class ServerTest(unittest.TestCase):
         _, body = _req(self.base("/api/config"))
         self.assertEqual(json.loads(body)["email"], "me@ex.com")
 
+    def test_update_runs_engine_native(self):
+        import subprocess
+        from datetime import date
+        repo = os.path.join(self.tmp.name, "r")
+        os.makedirs(repo)
+        for a in (["init"], ["config","user.email","me@ex.com"],
+                  ["config","user.name","Me"]):
+            subprocess.run(["git","-C",repo,*a], check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        open(os.path.join(repo,"x.txt"),"w").close()
+        subprocess.run(["git","-C",repo,"add","x.txt"], check=True)
+        subprocess.run(["git","-C",repo,"commit","-m","feat: 서버 경유 커밋"],
+                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        _req(self.base("/api/config"), "POST", {
+            "note_dir": self.tmp.name, "runner": "native",
+            "repos": [{"path": repo}]})
+        st, body = _req(self.base("/api/update"), "POST", {})
+        self.assertEqual(st, 200)
+        res = json.loads(body)
+        self.assertTrue(res["ok"], res["log"])
+        self.assertIn("갱신 완료", res["log"])
+        self.assertTrue(res["note_path"].endswith(".md"))
+
 if __name__ == "__main__":
     unittest.main()
