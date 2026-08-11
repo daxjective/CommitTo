@@ -24,7 +24,8 @@ class EngineTest(unittest.TestCase):
                 capture_output=True, text=True)
             self.assertEqual(out.returncode, 0, out.stderr)
             self.assertIn("갱신 완료", out.stdout)
-            body = open(note, encoding="utf-8").read()
+            with open(note, encoding="utf-8") as f:
+                body = f.read()
             self.assertIn("<!-- WORKLOG:AUTO:START -->", body)
             self.assertIn("첫 커밋 테스트", body)  # clean_subject가 'feat:' 제거
 

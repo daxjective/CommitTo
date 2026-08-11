@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-import json, os, shutil, subprocess
+import json, os, posixpath, shutil, subprocess
 
 PKG_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_CONFIG_PATH = os.path.join(PKG_DIR, "..", "config.json")
@@ -38,7 +38,8 @@ def build_engine_args(cfg, today):
     prefix = (cfg.get("note_prefix") or "근무일지").strip()
     ym = today.strftime("%Y-%m")
     note_dir = cfg.get("note_dir") or "."
-    note_path = os.path.join(note_dir, f"{prefix}_{ym}.md")
+    joiner = os.path.join if looks_windows(note_dir) else posixpath.join
+    note_path = joiner(note_dir, f"{prefix}_{ym}.md")
     global_email = (cfg.get("email") or "").strip()
     repo_args, scan = [], ""
     for i, r in enumerate(cfg.get("repos") or []):

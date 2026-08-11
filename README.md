@@ -116,3 +116,10 @@ git log 수집 → 노트의 <!-- WORKLOG:AUTO:START --> ~ <!-- WORKLOG:AUTO:END
 | 폰트가 깨져 보임 | `ui/fonts/` 폴더(Pretendard·Galmuri11 woff2)가 함께 클론됐는지 확인하세요. 로컬 파일이라 인터넷 연결과는 무관합니다 |
 | 근무일지에 내 커밋이 안 보임 | `config.json`의 `email`(또는 해당 repo의 `repos[].email`)이 git commit author 이메일과 일치하는지 확인하세요. 비워두면(`""`) 그 repo의 전체 커밋이 포함됩니다 |
 | 저장소를 못 찾음 | `repos[].path`는 반드시 **로컬에 이미 clone된** git 저장소 경로여야 합니다(원격 URL 자동 clone 기능 없음). 경로가 없으면 해당 repo만 건너뛰고 로그에 경고가 남습니다 |
+
+---
+
+## 제한사항
+
+- `runner: wsl`일 때 `repos[].path`는 WSL에서 보이는 경로(`~/...`, `/home/...`, `/mnt/c/...`)여야 합니다. Windows 드라이브 경로(`C:\...`)는 wsl 러너에서 저장소로 인식되지 않습니다(노트 경로만 자동 변환됨).
+- `runner: native`(WSL 없는 Windows)에서는 `C:\...` 드라이브 경로 저장소에 이메일 필터를 함께 쓰는 조합이 지원되지 않습니다(경로의 `:`와 이메일의 `:`가 충돌). 이 경우 이메일을 비우거나 슬래시/WSL 경로를 쓰세요.

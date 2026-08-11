@@ -45,5 +45,13 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(repos, ["~/r1:me@ex.com", "~/r2"])  # r2는 email="" → 전체
         self.assertEqual(title, "근무일지")
 
+    def test_build_engine_args_posix_note_dir_uses_forward_slash(self):
+        import posixpath
+        from datetime import date
+        cfg = {"note_dir": "/home/u/notes", "note_prefix": "근무일지", "repos": [{"path": "~/r"}]}
+        note, _, _, _ = config.build_engine_args(cfg, date(2026, 8, 11))
+        self.assertEqual(note, posixpath.join("/home/u/notes", "근무일지_2026-08.md"))
+        self.assertNotIn("\\", note)
+
 if __name__ == "__main__":
     unittest.main()
