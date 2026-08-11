@@ -46,11 +46,14 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(title, "근무일지")
 
     def test_build_engine_args_note_dir_join_is_shape_aware(self):
-        # Windows 호스트를 시뮬레이션: os.path.join 을 ntpath.join(백슬래시 구분자)로 패치.
-        # 이러면 예전 버그(os.path.join 무조건 사용) 코드는 POSIX note_dir에서 백슬래시가
-        # 섞여 이 테스트가 실패하고, 수정본(shape-aware 라우팅)만 통과한다.
+        # Windows 호스트를 시뮬레이션: config 모듈의 os.path 를 ntpath 모듈로 통째 교체.
+        # (Linux에선 os.path 가 곧 posixpath 라, os.path.join 만 패치하면 else 분기의
+        #  posixpath.join 까지 같이 바뀌어 두 분기를 구분 못 한다. 모듈 자체를 바꿔야
+        #  os.path.join=ntpath 이면서 직접 import한 posixpath.join 은 그대로 유지된다.)
+        # 이러면 예전 버그(os.path.join 무조건 사용)는 POSIX note_dir에서 백슬래시가 섞여
+        # 실패하고, 수정본(shape-aware 라우팅)만 통과한다.
         import ntpath, posixpath
-        with mock.patch.object(config.os.path, "join", ntpath.join):
+        with mock.patch.object(config.os, "path", ntpath):
             # POSIX note_dir → posixpath.join 으로 라우팅 → 슬래시 유지
             posix_cfg = {"note_dir": "/home/u/notes", "note_prefix": "근무일지",
                          "repos": [{"path": "~/r"}]}
