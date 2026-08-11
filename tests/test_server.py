@@ -16,7 +16,9 @@ class ServerTest(unittest.TestCase):
         self.port = self.srv.server_address[1]
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
     def tearDown(self):
-        self.srv.shutdown(); self.tmp.cleanup()
+        self.srv.shutdown()
+        self.srv.server_close()
+        self.tmp.cleanup()
     def base(self, p):
         return f"http://127.0.0.1:{self.port}{p}"
 
