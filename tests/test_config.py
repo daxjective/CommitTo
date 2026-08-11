@@ -1,5 +1,6 @@
 import os, json, tempfile, unittest
 from datetime import date
+from types import SimpleNamespace
 from unittest import mock
 from commitomato import config
 
@@ -66,6 +67,21 @@ class ConfigTest(unittest.TestCase):
             wnote, _, _, _ = config.build_engine_args(win_cfg, date(2026, 8, 11))
             self.assertEqual(wnote, ntpath.join(r"C:\Users\me\notes", "근무일지_2026-08.md"))
             self.assertIn("\\", wnote)
+
+    def test_to_wsl_normalizes_backslashes(self):
+        # wsl.exe 로 백슬래시 Windows 경로를 넘기면 구분자가 이스케이프로 먹혀 사라진다
+        # ("C:\\a\\b" → "C:ab"). to_wsl 은 슬래시로 정규화해 넘겨야 한다.
+        # 실제 wsl 없이 subprocess 를 목킹해 wslpath 에 넘어간 인자만 검증.
+        captured = {}
+        def fake_run(cmd, **kw):
+            captured["cmd"] = cmd
+            return SimpleNamespace(stdout="/mnt/c/x\n", returncode=0)
+        with mock.patch.object(config.subprocess, "run", fake_run):
+            out = config.to_wsl(r"C:\Users\me\CommiTomato\commitomato\engine.py")
+        self.assertNotIn("\\", captured["cmd"][-1])
+        self.assertEqual(captured["cmd"][-1],
+                         "C:/Users/me/CommiTomato/commitomato/engine.py")
+        self.assertEqual(out, "/mnt/c/x")
 
 if __name__ == "__main__":
     unittest.main()

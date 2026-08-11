@@ -57,9 +57,14 @@ def looks_windows(path):
     return "\\" in path or (len(path) > 1 and path[1] == ":")
 
 def to_wsl(path):
-    return subprocess.run(["wsl", "wslpath", "-a", path],
-                          capture_output=True, text=True).stdout.strip()
+    # 백슬래시를 슬래시로 바꿔서 넘긴다: wsl.exe 로 백슬래시 Windows 경로를 전달하면
+    # 이스케이프로 먹혀 구분자가 통째로 사라진다("C:\a\b" → "C:ab" → wslpath 실패).
+    # 슬래시 경로는 정상 변환된다. 한글 경로 대비로 UTF-8 강제.
+    r = subprocess.run(["wsl", "wslpath", "-a", path.replace("\\", "/")],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return r.stdout.strip()
 
 def to_win(path):
-    return subprocess.run(["wsl", "wslpath", "-w", path],
-                          capture_output=True, text=True).stdout.strip()
+    r = subprocess.run(["wsl", "wslpath", "-w", path],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return r.stdout.strip()
