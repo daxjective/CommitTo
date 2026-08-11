@@ -25,7 +25,7 @@ class ServerTest(unittest.TestCase):
     def test_index_served(self):
         st, body = _req(self.base("/"))
         self.assertEqual(st, 200)
-        self.assertIn("CommiTomato", body)
+        self.assertIn("settingsView", body)
 
     def test_get_config_defaults(self):
         st, body = _req(self.base("/api/config"))

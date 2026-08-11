@@ -1,1 +1,412 @@
-<!doctype html><title>CommiTomato</title><h1>ok</h1>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>근무일지 자동 초안 - Tomato Keycap Edition</title>
+<style>
+  @font-face{font-family:'Pretendard';font-weight:400;src:url('ui/fonts/Pretendard-Regular.woff2') format('woff2');font-display:swap;}
+  @font-face{font-family:'Pretendard';font-weight:500;src:url('ui/fonts/Pretendard-Medium.woff2') format('woff2');font-display:swap;}
+  @font-face{font-family:'Pretendard';font-weight:700;src:url('ui/fonts/Pretendard-Bold.woff2') format('woff2');font-display:swap;}
+  @font-face{font-family:'Pretendard';font-weight:800;src:url('ui/fonts/Pretendard-ExtraBold.woff2') format('woff2');font-display:swap;}
+  @font-face{font-family:'Galmuri11';src:url('ui/fonts/Galmuri11.woff2') format('woff2');font-display:swap;}
+
+  :root {
+    /* 토마토 키캡 포인트 컬러 */
+    --tomato-red: #FF5A5F;
+    --tomato-shadow: #D9383A;
+    --tomato-highlight: #FF7B7F;
+
+    /* 크림 화이트 키캡 컬러 */
+    --key-white: #F8F9FA;
+    --key-white-shadow: #DDE1E6;
+
+    /* 배경 및 텍스트 */
+    --bg-color: #FFF0F1;
+    --card-bg: #FFFFFF;
+    --text-main: #2D3142;
+    --text-sub: #9095A7;
+
+    /* 로그 화면 (미니 모니터 느낌) */
+    --log-bg: #2D3142;
+    --log-text: #E0E4F0;
+    --log-highlight: #FF5A5F;
+    --log-success: #4ADE80;
+
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background: var(--bg-color);
+    background-image: radial-gradient(#FFD6D8 1px, transparent 1px);
+    background-size: 20px 20px;
+    color: var(--text-main);
+  }
+
+  /* 메인 위젯 컨테이너 */
+  .widget {
+    background: var(--card-bg);
+    width: 100%;
+    max-width: 500px;
+    border-radius: 24px;
+    padding: 24px 28px;
+    box-shadow:
+      0 10px 30px rgba(255, 90, 95, 0.15),
+      inset 0 0 0 4px #FFF,
+      inset 0 0 0 6px #FFE8E9;
+  }
+
+  /* 헤더 영역 */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 24px;
+  }
+
+  .header-info {
+    flex: 1;
+  }
+
+  .title {
+    font-size: 20px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    letter-spacing: -0.5px;
+  }
+
+  .subtitle {
+    font-size: 12px;
+    color: var(--text-sub);
+    font-weight: 500;
+  }
+
+  /* 키캡 스타일 공통 */
+  .keycap {
+    position: relative;
+    border: none;
+    outline: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 700;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.05s, box-shadow 0.05s;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* 눌렸을 때 공통 효과 */
+  .keycap:active {
+    transform: translateY(6px);
+  }
+
+  /* 닫기 (Esc 키 느낌) */
+  .btn-close {
+    background: var(--key-white);
+    color: var(--text-sub);
+    font-size: 11px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    box-shadow:
+      inset 0 2px 0 rgba(255,255,255,0.8),
+      0 4px 0 var(--key-white-shadow),
+      0 6px 10px rgba(0,0,0,0.05);
+  }
+  .btn-close:active {
+    box-shadow:
+      inset 0 2px 0 rgba(255,255,255,0.8),
+      0 0 0 var(--key-white-shadow),
+      0 2px 4px rgba(0,0,0,0.05);
+  }
+
+  /* 메인 컨트롤 영역 */
+  .controls {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  /* 토마토 키캡 (기본 액션) */
+  .btn-primary {
+    flex: 1.5;
+    background: var(--tomato-red);
+    color: white;
+    font-size: 15px;
+    padding: 16px 20px;
+    box-shadow:
+      inset 0 3px 0 var(--tomato-highlight),
+      0 6px 0 var(--tomato-shadow),
+      0 12px 15px rgba(255, 90, 95, 0.3);
+  }
+  .btn-primary:active {
+    box-shadow:
+      inset 0 3px 0 var(--tomato-highlight),
+      0 0 0 var(--tomato-shadow),
+      0 4px 6px rgba(255, 90, 95, 0.3);
+  }
+
+  /* 노트 열기 키캡 */
+  .btn-secondary {
+    flex: 1;
+    background: var(--key-white);
+    color: var(--text-main);
+    font-size: 14px;
+    padding: 16px 20px;
+    box-shadow:
+      inset 0 3px 0 rgba(255,255,255,1),
+      0 6px 0 var(--key-white-shadow),
+      0 12px 15px rgba(0,0,0,0.05);
+  }
+  .btn-secondary:active {
+    box-shadow:
+      inset 0 3px 0 rgba(255,255,255,1),
+      0 0 0 var(--key-white-shadow),
+      0 4px 6px rgba(0,0,0,0.05);
+  }
+
+  /* 로그 출력 영역 (미니 모니터) */
+  .log-viewer {
+    background: var(--log-bg);
+    border-radius: 12px;
+    padding: 16px;
+    height: 180px;
+    overflow-y: auto;
+    font-family: 'Galmuri11', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--log-text);
+    box-shadow: inset 0 4px 12px rgba(0,0,0,0.3);
+    border: 4px solid #E2E6F0;
+  }
+
+  /* 스크롤바 커스텀 */
+  .log-viewer::-webkit-scrollbar { width: 10px; }
+  .log-viewer::-webkit-scrollbar-track { background: var(--log-bg); border-radius: 8px; }
+  .log-viewer::-webkit-scrollbar-thumb { background: #454A60; border-radius: 8px; border: 2px solid var(--log-bg); }
+
+  .log-line { margin-bottom: 4px; animation: fadeIn 0.2s ease-out; }
+  .log-line.dim { color: #8A91A6; }
+  .log-line.highlight { color: var(--log-highlight); }
+  .log-line.success { color: var(--log-success); }
+  .log-divider { border-bottom: 1px dashed #454A60; margin: 10px 0; width: 60%; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* 커서 깜빡임 효과 */
+  .cursor {
+    display: inline-block;
+    width: 6px;
+    height: 12px;
+    background: var(--log-highlight);
+    vertical-align: middle;
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .settings label{display:block;font-size:12px;color:var(--text-sub);margin-bottom:8px;}
+  .settings input{width:100%;padding:8px;border-radius:8px;border:2px solid var(--key-white-shadow);font-family:inherit;margin-top:4px;}
+  .repo-row{display:flex;gap:6px;margin-bottom:6px;}
+  .repo-row input{flex:1;}
+
+</style>
+</head>
+<body>
+
+<div class="widget">
+  <div class="header">
+    <div class="header-info">
+      <div class="title">🍅 근무일지 자동 초안</div>
+      <div class="subtitle">대상: 이번 달 (오늘 날짜 기준 자동) · 저장소·설정: ⚙ 설정</div>
+    </div>
+    <button class="keycap btn-close" id="btnSettings" title="설정">⚙</button>
+    <button class="keycap btn-close" onclick="window.close()">ESC</button>
+  </div>
+
+  <div class="controls">
+    <button class="keycap btn-primary" id="btnUpdate">
+      <span>↻ 자동 초안 갱신</span>
+    </button>
+    <button class="keycap btn-secondary" id="btnOpen">
+      <span>📄 노트 열기</span>
+    </button>
+  </div>
+
+  <div class="log-viewer" id="logViewer">
+    <div class="log-line">시스템 준비됨.</div>
+    <div class="log-line dim">[자동 초안 갱신]을 누르면 WSL에서 커밋 로그를 수집합니다.</div>
+    <div class="cursor" id="cursor"></div>
+  </div>
+
+  <div class="settings" id="settingsView" style="display:none;margin-top:16px;">
+    <label>이름 <input id="fName"></label>
+    <label>이메일 <input id="fEmail"></label>
+    <label>노트 폴더 <input id="fNoteDir" placeholder="/mnt/c/.../01.ais 또는 C:\..."></label>
+    <div id="repoList"></div>
+    <button class="keycap btn-secondary" id="btnAddRepo">+ 저장소 추가</button>
+    <div style="margin-top:12px;">
+      <button class="keycap btn-primary" id="btnSaveCfg">저장</button>
+      <button class="keycap btn-close" id="btnCancelCfg">취소</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // === 기계식 키보드 타건음 합성 (AudioContext) ===
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  let audioCtx;
+
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new AudioContext();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function playThockSound(type) {
+    if (!audioCtx) return;
+
+    const osc = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+
+    osc.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+
+    osc.type = 'sine'; // 둥근 소리
+
+    const now = audioCtx.currentTime;
+
+    if (type === 'down') {
+      // 누를 때: 살짝 묵직한 도각 소리
+      osc.frequency.setValueAtTime(300, now);
+      osc.frequency.exponentialRampToValueAtTime(40, now + 0.05);
+      gainNode.gain.setValueAtTime(1, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    } else {
+      // 뗄 때: 살짝 경쾌한 찰칵 소리
+      osc.frequency.setValueAtTime(400, now);
+      osc.frequency.exponentialRampToValueAtTime(80, now + 0.04);
+      gainNode.gain.setValueAtTime(0.8, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.04);
+      osc.start(now);
+      osc.stop(now + 0.04);
+    }
+  }
+
+  // 모든 키캡 버튼에 소리 이벤트 연결
+  document.querySelectorAll('.keycap').forEach(btn => {
+    btn.addEventListener('mousedown', () => {
+      initAudio();
+      playThockSound('down');
+    });
+    btn.addEventListener('mouseup', () => playThockSound('up'));
+    btn.addEventListener('mouseleave', () => {
+      // 누른 채로 마우스가 벗어날 때 상태 복구
+      if (btn.matches(':active')) {
+        playThockSound('up');
+      }
+    });
+  });
+
+  // === UI 로직 ===
+  const logViewer = document.getElementById('logViewer');
+  const cursor = document.getElementById('cursor');
+  let isProcessing = false;
+
+  function appendLog(html) {
+    const div = document.createElement('div');
+    div.className = 'log-line';
+    div.innerHTML = html;
+    logViewer.insertBefore(div, cursor);
+    logViewer.scrollTop = logViewer.scrollHeight;
+  }
+
+  function appendDivider() {
+    const div = document.createElement('div');
+    div.className = 'log-divider';
+    logViewer.insertBefore(div, cursor);
+  }
+
+  let lastNotePath = null;
+  document.getElementById('btnUpdate').addEventListener('click', async () => {
+    if (isProcessing) return; isProcessing = true;
+    appendDivider(); appendLog('실행 중... <span class="dim">(커밋/파일 기록 수집)</span>');
+    try {
+      const r = await fetch('/api/update', {method:'POST'});
+      const res = await r.json();
+      (res.log || '').split('\n').forEach(l => l && appendLog(escapeHtml(l)));
+      if (res.ok && res.note_path) {
+        lastNotePath = res.note_path;
+        appendLog('<span class="success">✅ 완료</span> - [노트 열기]로 확인하세요.');
+      } else {
+        appendLog('<span class="highlight">⚠️ 갱신 실패 — 위 로그 확인</span>');
+      }
+    } catch(e){ appendLog('<span class="highlight">오류: '+escapeHtml(String(e))+'</span>'); }
+    isProcessing = false;
+  });
+  function escapeHtml(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+
+  document.getElementById('btnOpen').addEventListener('click', async () => {
+    if (isProcessing) return;
+    appendDivider(); appendLog('<span class="success">▶ 노트 앱을 호출합니다...</span>');
+    await fetch('/api/open', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({note_path:lastNotePath})});
+  });
+
+  window.addEventListener('unload', () => navigator.sendBeacon('/api/quit'));
+
+  // === 설정 화면 로드/저장 ===
+  const $ = id => document.getElementById(id);
+  async function loadCfg(){
+    const c = await (await fetch('/api/config')).json();
+    $('fName').value=c.name||''; $('fEmail').value=c.email||''; $('fNoteDir').value=c.note_dir||'';
+    $('repoList').innerHTML=''; (c.repos||[]).forEach(addRepoRow);
+    if(!c.repos||!c.repos.length) addRepoRow({});
+    return c;
+  }
+  function addRepoRow(r){
+    const row=document.createElement('div'); row.className='repo-row';
+    row.innerHTML=`<input class="rp" placeholder="~/repo/path" value="${(r.path||'')}">
+      <input class="re" placeholder="이메일(선택)" value="${(r.email!=null?r.email:'')}">
+      <button class="keycap btn-close rx">×</button>`;
+    row.querySelector('.rx').onclick=()=>row.remove();
+    $('repoList').appendChild(row);
+  }
+  $('btnAddRepo').onclick=()=>addRepoRow({});
+  $('btnSettings').onclick=async()=>{await loadCfg(); $('settingsView').style.display='block';};
+  $('btnCancelCfg').onclick=()=>$('settingsView').style.display='none';
+  $('btnSaveCfg').onclick=async()=>{
+    const repos=[...document.querySelectorAll('.repo-row')].map(row=>{
+      const p=row.querySelector('.rp').value.trim(); const e=row.querySelector('.re').value.trim();
+      return p?{path:p, ...(e?{email:e}:{})}:null;
+    }).filter(Boolean);
+    const cur=await (await fetch('/api/config')).json();
+    const body={...cur, name:$('fName').value.trim(), email:$('fEmail').value.trim(),
+      note_dir:$('fNoteDir').value.trim(), repos};
+    await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    $('settingsView').style.display='none';
+    appendLog('<span class="success">⚙ 설정 저장됨.</span>');
+  };
+</script>
+
+</body>
+</html>
