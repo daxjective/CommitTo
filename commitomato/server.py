@@ -88,6 +88,32 @@ def open_folder(cfg, path):
         target = config.to_win(target)                 # posix/wsl → Windows 경로
     return _open_path(target)
 
+# wsl.exe interop 에서 `find | while read` 가 빈 값을 읽는 quirk 가 있어 sed 로 변환한다.
+# 숨김폴더(.config/.claude/.nvm 등) 밑의 플러그인·의존성 저장소는 grep 으로 제외.
+SCAN_SCRIPT = (
+    "find \"$HOME\" -maxdepth 6 -type d -name .git -not -path '*/node_modules/*' 2>/dev/null "
+    "| sed 's,/\\.git$,,' "
+    "| grep -v '/\\.' "
+    "| sed \"s,^$HOME,~,\""
+)
+
+def scan_repos(cfg):
+    """홈 아래에서 git 저장소(.git)를 찾아 ~ 상대경로 목록으로. (WSL 폴더 헤매기 대체)"""
+    runner = config.resolve_runner(cfg)
+    base = ["wsl", "bash", "-lc", SCAN_SCRIPT] if runner == "wsl" else ["bash", "-lc", SCAN_SCRIPT]
+    try:
+        r = subprocess.run(base, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=25)
+    except Exception:
+        return []
+    seen, out = set(), []
+    for line in (r.stdout or "").splitlines():
+        p = line.strip()
+        if p and p not in seen:
+            seen.add(p)
+            out.append(p)
+    return sorted(out)
+
 def pick_folder(initial):
     """네이티브 폴더 선택 다이얼로그(별도 프로세스)를 띄우고 고른 경로를 돌려준다."""
     init = initial or ""
@@ -166,6 +192,10 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/pick-folder":
             picked = pick_folder(self._json_body().get("initial", ""))
             return self._send(200, json.dumps({"ok": bool(picked), "path": picked}))
+        if self.path == "/api/scan-repos":
+            cfg = config.load_config(self.config_path)
+            return self._send(200, json.dumps({"ok": True, "repos": scan_repos(cfg)},
+                                              ensure_ascii=False))
         if self.path == "/api/quit":
             self._send(200, json.dumps({"ok": True}))
             import threading

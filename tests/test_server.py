@@ -87,6 +87,15 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(d["ok"])
         self.assertEqual(d["path"], "/picked/dir")
 
+    def test_scan_repos_route(self):
+        from unittest import mock
+        with mock.patch.object(server, "scan_repos", lambda cfg: ["~/a", "~/b"]):
+            st, body = _req(self.base("/api/scan-repos"), "POST", {})
+        self.assertEqual(st, 200)
+        d = json.loads(body)
+        self.assertTrue(d["ok"])
+        self.assertEqual(d["repos"], ["~/a", "~/b"])
+
 class ExpandHomeTest(unittest.TestCase):
     def test_native_expands_tilde(self):
         self.assertEqual(server._expand_home("~/x", "native"),

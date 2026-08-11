@@ -219,8 +219,21 @@
   }
   @keyframes blink { 50% { opacity: 0; } }
 
-  .settings label{display:block;font-size:12px;color:var(--text-sub);margin-bottom:8px;}
-  .settings input{width:100%;padding:8px;border-radius:8px;border:2px solid var(--key-white-shadow);font-family:inherit;margin-top:4px;}
+  .side-col label{display:block;font-size:12px;color:var(--text-sub);margin-bottom:8px;}
+  .side-col input{width:100%;padding:8px;border-radius:8px;border:2px solid var(--key-white-shadow);font-family:inherit;margin-top:4px;}
+
+  /* 설정 열면 가로 2단 */
+  .widget{transition:max-width .18s ease;}
+  .widget.settings-open{max-width:880px;}
+  .widget-body{display:flex;gap:20px;align-items:flex-start;}
+  .main-col{flex:1 1 0;min-width:0;}
+  .side-col{flex:0 0 340px;display:none;border-left:2px solid #FFE8E9;padding-left:20px;max-height:70vh;overflow-y:auto;}
+  .widget.settings-open .side-col{display:block;}
+  @media (max-width:900px){
+    .widget.settings-open{max-width:500px;}
+    .widget-body{flex-direction:column;}
+    .side-col{flex:1 1 auto;border-left:none;border-top:2px solid #FFE8E9;padding-left:0;padding-top:16px;max-height:none;}
+  }
 
   /* 설정(⚙) 버튼 — 눈에 띄게 라벨 달기 */
   .header-btns{display:flex;gap:8px;}
@@ -228,21 +241,32 @@
     box-shadow:inset 0 0 0 2px var(--tomato-red),0 4px 0 var(--key-white-shadow),0 6px 10px rgba(0,0,0,0.05);}
   .btn-settings:active{box-shadow:inset 0 0 0 2px var(--tomato-red),0 0 0 var(--key-white-shadow);}
 
-  /* 경로 입력 + [📂][찾기] 한 줄 */
+  /* 경로 입력 + [찾아보기…][↗] 한 줄 */
   .path-row{display:flex;gap:6px;align-items:center;margin-top:4px;}
   .path-row input{flex:1;margin-top:0;}
-  .btn-mini{font-size:12px;padding:9px 10px;border-radius:8px;background:var(--key-white);color:var(--text-main);white-space:nowrap;
+  .btn-mini{font-size:12px;padding:9px 10px;border-radius:8px;background:var(--key-white);color:var(--text-main);white-space:nowrap;cursor:pointer;
     box-shadow:inset 0 2px 0 #fff,0 3px 0 var(--key-white-shadow);}
   .btn-mini:active{box-shadow:inset 0 2px 0 #fff,0 0 0 var(--key-white-shadow);transform:translateY(3px);}
   .btn-pick{color:var(--tomato-shadow);font-weight:700;box-shadow:inset 0 0 0 2px var(--tomato-red),0 3px 0 var(--key-white-shadow);}
   .btn-pick:active{box-shadow:inset 0 0 0 2px var(--tomato-red),0 0 0 var(--key-white-shadow);transform:translateY(3px);}
 
-  /* 저장소 = 카드(경로줄 + 이메일/삭제줄) */
+  /* 저장소 도구 + 자동스캔 결과 */
+  .repo-tools{display:flex;gap:6px;margin:6px 0;}
+  #scanResults{margin-bottom:6px;}
+  .scan-hint{font-size:11px;color:var(--text-sub);margin:6px 0 4px;}
+  .scan-item{display:block;width:100%;text-align:left;font-family:inherit;font-size:12px;padding:8px 10px;margin-bottom:4px;
+    border:none;border-radius:8px;background:var(--key-white);color:var(--text-main);cursor:pointer;
+    box-shadow:inset 0 1px 0 #fff,0 2px 0 var(--key-white-shadow);}
+  .scan-item:hover{background:#FFF3F4;}
+  .scan-item:active{transform:translateY(2px);}
+
+  /* 저장소 리스트 = 스크롤 영역, 각 저장소는 카드 */
+  #repoList{max-height:240px;overflow-y:auto;padding-right:4px;}
   .repo-row{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;padding:8px;
     border:1px solid var(--key-white-shadow);border-radius:10px;background:#fff;}
   .meta-row{display:flex;gap:6px;align-items:center;}
   .meta-row input{flex:1;margin-top:0;}
-  .btn-del{font-size:12px;padding:9px 12px;border-radius:8px;background:var(--key-white);color:var(--text-sub);white-space:nowrap;
+  .btn-del{font-size:12px;padding:9px 12px;border-radius:8px;background:var(--key-white);color:var(--text-sub);white-space:nowrap;cursor:pointer;
     box-shadow:inset 0 2px 0 #fff,0 3px 0 var(--key-white-shadow);}
   .btn-del:active{box-shadow:inset 0 2px 0 #fff,0 0 0 var(--key-white-shadow);transform:translateY(3px);}
 
@@ -267,36 +291,44 @@
     </div>
   </div>
 
-  <div class="controls">
-    <button class="keycap btn-primary" id="btnUpdate">
-      <span>↻ 자동 초안 갱신</span>
-    </button>
-    <button class="keycap btn-secondary" id="btnOpen">
-      <span>📄 노트 열기</span>
-    </button>
-  </div>
+  <div class="widget-body">
+    <div class="main-col">
+      <div class="controls">
+        <button class="keycap btn-primary" id="btnUpdate">
+          <span>↻ 자동 초안 갱신</span>
+        </button>
+        <button class="keycap btn-secondary" id="btnOpen">
+          <span>📄 노트 열기</span>
+        </button>
+      </div>
 
-  <div class="log-viewer" id="logViewer">
-    <div class="log-line">시스템 준비됨.</div>
-    <div class="log-line dim">[자동 초안 갱신]을 누르면 WSL에서 커밋 로그를 수집합니다.</div>
-    <div class="cursor" id="cursor"></div>
-  </div>
-
-  <div class="settings" id="settingsView" style="display:none;margin-top:16px;">
-    <label>이름 <input id="fName"></label>
-    <label>이메일 <input id="fEmail"></label>
-    <label>노트 폴더</label>
-    <div class="path-row">
-      <input id="fNoteDir" placeholder="/mnt/c/.../01.ais 또는 C:\...">
-      <button type="button" class="keycap btn-mini" data-open="fNoteDir" title="이 폴더를 탐색기로 열기">📂</button>
-      <button type="button" class="keycap btn-mini btn-pick" data-pick="fNoteDir" title="폴더 선택창 열기">찾기</button>
+      <div class="log-viewer" id="logViewer">
+        <div class="log-line">시스템 준비됨.</div>
+        <div class="log-line dim">[자동 초안 갱신]을 누르면 WSL에서 커밋 로그를 수집합니다.</div>
+        <div class="cursor" id="cursor"></div>
+      </div>
     </div>
-    <label style="margin-top:14px;">저장소 (여러 개 가능)</label>
-    <div id="repoList"></div>
-    <button class="keycap btn-secondary" id="btnAddRepo">+ 저장소 추가</button>
-    <div class="settings-actions">
-      <button class="keycap btn-primary" id="btnSaveCfg">저장</button>
-      <button class="keycap btn-close" id="btnCancelCfg">취소</button>
+
+    <div class="side-col" id="settingsView">
+      <label>이름 <input id="fName"></label>
+      <label>이메일 <input id="fEmail"></label>
+      <label>노트 폴더</label>
+      <div class="path-row">
+        <input id="fNoteDir" placeholder="/mnt/c/.../01.ais 또는 C:\...">
+        <button type="button" class="keycap btn-mini btn-pick" data-pick="fNoteDir" title="폴더 선택창 열기">찾아보기…</button>
+        <button type="button" class="keycap btn-mini" data-open="fNoteDir" title="탐색기로 열어 확인">↗</button>
+      </div>
+      <label style="margin-top:14px;">저장소 (여러 개 가능)</label>
+      <div class="repo-tools">
+        <button type="button" class="keycap btn-mini btn-pick" id="btnScanRepos" title="WSL에서 내 git 저장소 자동 검색">⌕ 내 저장소 찾기</button>
+        <button type="button" class="keycap btn-mini" id="btnAddRepo" title="경로를 직접 입력">+ 직접 추가</button>
+      </div>
+      <div id="scanResults"></div>
+      <div id="repoList"></div>
+      <div class="settings-actions">
+        <button class="keycap btn-primary" id="btnSaveCfg">저장</button>
+        <button class="keycap btn-close" id="btnCancelCfg">취소</button>
+      </div>
     </div>
   </div>
 </div>
@@ -446,8 +478,7 @@
     row.innerHTML=`
       <div class="path-row">
         <input class="rp" placeholder="~/repo/path" value="${esc(r.path||'')}">
-        <button type="button" class="keycap btn-mini rp-open" title="이 폴더를 탐색기로 열기">📂</button>
-        <button type="button" class="keycap btn-mini btn-pick rp-pick" title="폴더 선택창 열기">찾기</button>
+        <button type="button" class="keycap btn-mini rp-open" title="탐색기로 열어 확인">↗</button>
       </div>
       <div class="meta-row">
         <input class="re" placeholder="이메일 필터(선택 — 비우면 전체 커밋)" value="${esc(r.email!=null?r.email:'')}">
@@ -456,13 +487,33 @@
     const rp = row.querySelector('.rp');
     row.querySelector('.rx').onclick=()=>row.remove();
     row.querySelector('.rp-open').onclick=()=>openFolder(rp.value);
-    row.querySelector('.rp-pick').onclick=()=>pickInto(rp);
     wirePath(rp);
     $('repoList').appendChild(row);
   }
+  const currentRepoPaths = () =>
+    new Set([...document.querySelectorAll('.rp')].map(i=>i.value.trim()).filter(Boolean));
+  async function scanRepos(){
+    const box=$('scanResults');
+    box.innerHTML='<div class="scan-hint">검색 중… (WSL git 저장소)</div>';
+    try{
+      const d=await (await fetch('/api/scan-repos',{method:'POST'})).json();
+      const have=currentRepoPaths();
+      const found=(d.repos||[]).filter(p=>!have.has(p));
+      if(!found.length){ box.innerHTML='<div class="scan-hint">추가할 새 저장소가 없어요.</div>'; return; }
+      box.innerHTML='<div class="scan-hint">클릭해서 추가 ('+found.length+'개):</div>';
+      found.forEach(p=>{
+        const it=document.createElement('button');
+        it.type='button'; it.className='scan-item'; it.textContent='+ '+p;
+        it.onclick=()=>{ addRepoRow({path:p}); it.remove(); };
+        box.appendChild(it);
+      });
+    }catch(e){ box.innerHTML='<div class="scan-hint">검색 실패 (WSL 없음?). 아래 [+ 직접 추가]를 쓰세요.</div>'; }
+  }
+  const widget=document.querySelector('.widget');
+  $('btnScanRepos').onclick=scanRepos;
   $('btnAddRepo').onclick=()=>addRepoRow({});
-  $('btnSettings').onclick=async()=>{await loadCfg(); $('settingsView').style.display='block';};
-  $('btnCancelCfg').onclick=()=>$('settingsView').style.display='none';
+  $('btnSettings').onclick=async()=>{ await loadCfg(); widget.classList.add('settings-open'); };
+  $('btnCancelCfg').onclick=()=>{ widget.classList.remove('settings-open'); $('scanResults').innerHTML=''; };
   document.querySelector('[data-open="fNoteDir"]').onclick=()=>openFolder($('fNoteDir').value);
   document.querySelector('[data-pick="fNoteDir"]').onclick=()=>pickInto($('fNoteDir'));
   wirePath($('fNoteDir'));
@@ -475,7 +526,7 @@
     const body={...cur, name:$('fName').value.trim(), email:$('fEmail').value.trim(),
       note_dir:normPath($('fNoteDir').value), repos};
     await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    $('settingsView').style.display='none';
+    widget.classList.remove('settings-open'); $('scanResults').innerHTML='';
     appendLog('<span class="success">⚙ 설정 저장됨.</span>');
   };
 </script>
