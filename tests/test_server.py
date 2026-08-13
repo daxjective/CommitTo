@@ -96,6 +96,16 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(d["ok"])
         self.assertEqual(d["repos"], ["~/a", "~/b"])
 
+    def test_target_route(self):
+        _req(self.base("/api/config"), "POST",
+             {"note_dir": "/notes", "note_prefix": "근무일지", "repos": []})
+        st, body = _req(self.base("/api/target"))
+        self.assertEqual(st, 200)
+        d = json.loads(body)
+        self.assertTrue(d["name"].startswith("근무일지_"))
+        self.assertTrue(d["name"].endswith(".md"))
+        self.assertTrue(d["path"].endswith(d["name"]))
+
 class ExpandHomeTest(unittest.TestCase):
     def test_native_expands_tilde(self):
         self.assertEqual(server._expand_home("~/x", "native"),

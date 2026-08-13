@@ -283,7 +283,7 @@
   <div class="header">
     <div class="header-info">
       <div class="title">🍅 근무일지 자동 초안</div>
-      <div class="subtitle">대상: 이번 달 (오늘 날짜 기준 자동) · 저장소·설정: ⚙ 설정</div>
+      <div class="subtitle">저장 대상: <b id="targetName" title="">…</b> <span style="color:var(--text-sub)">· 이번 달 자동 · ⚙ 설정에서 변경</span></div>
     </div>
     <div class="header-btns">
       <button class="keycap btn-settings" id="btnSettings" title="이름·이메일·노트폴더·저장소 설정">⚙ 설정</button>
@@ -527,8 +527,17 @@
       note_dir:normPath($('fNoteDir').value), repos};
     await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     widget.classList.remove('settings-open'); $('scanResults').innerHTML='';
+    refreshTarget();
     appendLog('<span class="success">⚙ 설정 저장됨.</span>');
   };
+  async function refreshTarget(){
+    try{
+      const t = await (await fetch('/api/target')).json();
+      const el = $('targetName');
+      if(el){ el.textContent = t.name || '(노트 폴더 미설정)'; el.title = t.path || ''; }
+    }catch(e){}
+  }
+  refreshTarget();
 </script>
 
 </body>

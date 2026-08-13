@@ -69,6 +69,12 @@ def _open_path(target):
     except Exception:
         return False
 
+def target_note(cfg):
+    """지금 설정으로 갱신하면 써질 노트 파일 경로(표시용)."""
+    note, _, _, _ = config.build_engine_args(cfg, date.today())
+    note = _expand_home(note, config.resolve_runner(cfg))
+    return {"path": note, "name": os.path.basename(note)}
+
 def open_note(cfg, note_path):
     if not note_path:
         return False
@@ -171,6 +177,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/config":
             return self._send(200, json.dumps(
                 config.load_config(self.config_path), ensure_ascii=False))
+        if self.path == "/api/target":
+            return self._send(200, json.dumps(
+                target_note(config.load_config(self.config_path)), ensure_ascii=False))
         return self._serve_static(self.path)
 
     def do_POST(self):
