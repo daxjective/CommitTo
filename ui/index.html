@@ -276,6 +276,15 @@
   .settings-actions #btnSaveCfg{flex:1;padding:12px;}
   .settings-actions #btnCancelCfg{padding:12px 20px;}
 
+  /* 기록할 달 선택 (네이티브 월 피커) */
+  .month-row{display:flex;align-items:center;gap:8px;margin-top:10px;}
+  .month-row label{font-size:12px;color:var(--text-sub);font-weight:600;white-space:nowrap;}
+  .month-row input[type=month]{font-family:inherit;font-size:13px;font-weight:600;color:var(--text-main);
+    background:#fff;padding:7px 10px;border-radius:8px;border:2px solid var(--key-white-shadow);cursor:pointer;
+    box-shadow:inset 0 1px 0 #fff,0 2px 0 var(--key-white-shadow);}
+  .month-row input[type=month]:focus{outline:none;border-color:var(--tomato-red);}
+  .month-row .month-hint{font-size:11px;color:var(--text-sub);}
+
 </style>
 </head>
 <body>
@@ -284,7 +293,12 @@
   <div class="header">
     <div class="header-info">
       <div class="title">🍅 근무일지 자동 초안</div>
-      <div class="subtitle">저장 대상: <b id="targetName" title="">…</b> <span style="color:var(--text-sub)">· 이번 달 자동 · ⚙ 설정에서 변경</span></div>
+      <div class="subtitle">저장 대상: <b id="targetName" title="">…</b></div>
+      <div class="month-row">
+        <label for="monthPick">기록할 달</label>
+        <input type="month" id="monthPick">
+        <span class="month-hint">과거 달은 커밋만 채움(백필)</span>
+      </div>
     </div>
     <div class="header-btns">
       <button class="keycap btn-settings" id="btnSettings" title="이름·이메일·노트폴더·저장소 설정">⚙ 설정</button>
@@ -419,7 +433,9 @@
     if (isProcessing) return; isProcessing = true;
     appendDivider(); appendLog('실행 중... <span class="dim">(커밋/파일 기록 수집)</span>');
     try {
-      const r = await fetch('/api/update', {method:'POST'});
+      const m = ($('monthPick') && $('monthPick').value) || '';
+      const r = await fetch('/api/update', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({month:m})});
       const res = await r.json();
       (res.log || '').split('\n').forEach(l => l && appendLog(escapeHtml(l)));
       if (res.ok && res.note_path) {
@@ -533,11 +549,24 @@
   };
   async function refreshTarget(){
     try{
-      const t = await (await fetch('/api/target')).json();
+      const m = ($('monthPick') && $('monthPick').value) || '';
+      const q = m ? ('?month=' + encodeURIComponent(m)) : '';
+      const t = await (await fetch('/api/target' + q)).json();
       const el = $('targetName');
       if(el){ el.textContent = t.name || '(노트 폴더 미설정)'; el.title = t.path || ''; }
     }catch(e){}
   }
+  // 월 피커: 기본=이번 달, 최대=이번 달(미래 차단). 바꾸면 대상 파일명 즉시 갱신.
+  function currentMonthStr(){
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+  (function initMonthPick(){
+    const mp = $('monthPick'); if(!mp) return;
+    const cm = currentMonthStr();
+    mp.value = cm; mp.max = cm;
+    mp.addEventListener('change', () => { if(!mp.value) mp.value = cm; refreshTarget(); });
+  })();
   refreshTarget();
 
   // === 첫 실행 온보딩 + 사전요건 점검 ===

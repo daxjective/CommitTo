@@ -46,6 +46,12 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(repos, ["~/r1:me@ex.com", "~/r2"])  # r2는 email="" → 전체
         self.assertEqual(title, "근무일지")
 
+    def test_build_engine_args_uses_given_month(self):
+        # 넘겨준 날짜의 그 달로 파일명이 정해진다(월 선택의 토대).
+        cfg = {"note_dir": "/tmp/notes", "repos": [{"path": "~/r"}]}
+        note, _, _, _ = config.build_engine_args(cfg, date(2026, 5, 1))
+        self.assertTrue(note.endswith("근무일지_2026-05.md"))
+
     def test_build_engine_args_note_dir_join_is_shape_aware(self):
         # Windows 호스트를 시뮬레이션: config 모듈의 os.path 를 ntpath 모듈로 통째 교체.
         # (Linux에선 os.path 가 곧 posixpath 라, os.path.join 만 패치하면 else 분기의

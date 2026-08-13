@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 import functools, json, os, shutil, subprocess, sys, platform
-from datetime import date
+from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse, parse_qs
 
 from commitomato import config
 
@@ -31,9 +32,21 @@ def _expand_repo_arg(ra, runner):
             return f"{_expand_home(head, runner)}:{tail}"
     return _expand_home(ra, runner)
 
-def run_engine(cfg):
+def _target_date(month):
+    """'YYYY-MM' → 그 달 1일. 없거나 형식이 틀리면 이번 달 1일."""
+    if month:
+        try:
+            dt = datetime.strptime(month.strip(), "%Y-%m")
+            return date(dt.year, dt.month, 1)
+        except (ValueError, AttributeError):
+            pass
+    return date.today().replace(day=1)
+
+def run_engine(cfg, month=None):
     runner = config.resolve_runner(cfg)
-    note, scan, repo_args, title = config.build_engine_args(cfg, date.today())
+    target = _target_date(month)
+    note, scan, repo_args, title = config.build_engine_args(cfg, target)
+    month_str = target.strftime("%Y-%m")
     scan = _expand_home(scan, runner)
     repo_args = [_expand_repo_arg(ra, runner) for ra in repo_args]
     note = _expand_home(note, runner)
@@ -41,10 +54,10 @@ def run_engine(cfg):
         engine = config.to_wsl(ENGINE)
         note_arg = config.to_wsl(note) if config.looks_windows(note) else note
         cmd = ["wsl", "python3", engine, "--note", note_arg,
-               "--scan-repo", scan, "--title", title]
+               "--scan-repo", scan, "--title", title, "--month", month_str]
     else:
         cmd = [sys.executable, ENGINE, "--note", note,
-               "--scan-repo", scan, "--title", title]
+               "--scan-repo", scan, "--title", title, "--month", month_str]
     for ra in repo_args:
         cmd += ["--repo", ra]
     p = subprocess.run(cmd, capture_output=True, text=True,
@@ -92,9 +105,9 @@ def doctor(cfg):
     checks.append({"name": "저장소", "ok": bool(cfg.get("repos")), "hint": "⚙ 설정에서 저장소를 1개 이상 추가하세요"})
     return {"checks": checks, "first_run": not (nd and cfg.get("repos"))}
 
-def target_note(cfg):
-    """지금 설정으로 갱신하면 써질 노트 파일 경로(표시용)."""
-    note, _, _, _ = config.build_engine_args(cfg, date.today())
+def target_note(cfg, month=None):
+    """선택한 월(기본: 이번 달)로 갱신하면 써질 노트 파일 경로(표시용)."""
+    note, _, _, _ = config.build_engine_args(cfg, _target_date(month))
     note = _expand_home(note, config.resolve_runner(cfg))
     return {"path": note, "name": os.path.basename(note)}
 
@@ -197,13 +210,15 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, f.read(), ctype)
 
     def do_GET(self):
-        if self.path == "/api/config":
+        parsed = urlparse(self.path)
+        if parsed.path == "/api/config":
             return self._send(200, json.dumps(
                 config.load_config(self.config_path), ensure_ascii=False))
-        if self.path == "/api/target":
+        if parsed.path == "/api/target":
+            month = (parse_qs(parsed.query).get("month") or [None])[0]
             return self._send(200, json.dumps(
-                target_note(config.load_config(self.config_path)), ensure_ascii=False))
-        if self.path == "/api/doctor":
+                target_note(config.load_config(self.config_path), month), ensure_ascii=False))
+        if parsed.path == "/api/doctor":
             return self._send(200, json.dumps(
                 doctor(config.load_config(self.config_path)), ensure_ascii=False))
         return self._serve_static(self.path)
@@ -215,7 +230,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, json.dumps({"ok": True}))
         if self.path == "/api/update":
             cfg = config.load_config(self.config_path)
-            return self._send(200, json.dumps(run_engine(cfg), ensure_ascii=False))
+            month = self._json_body().get("month")
+            return self._send(200, json.dumps(run_engine(cfg, month), ensure_ascii=False))
         if self.path == "/api/open":
             cfg = config.load_config(self.config_path)
             ok = open_note(cfg, self._json_body().get("note_path"))

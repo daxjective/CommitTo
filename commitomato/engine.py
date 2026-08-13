@@ -26,6 +26,7 @@
 """
 
 import argparse
+import calendar
 import os
 import re
 import subprocess
@@ -51,6 +52,10 @@ def parse_args():
         help="커밋 없는 날 파일 mtime으로 거친 초안을 뽑을 저장소 경로 (기본: 첫 --repo)",
     )
     p.add_argument("--title", default="근무일지", help="노트 H1/타입 제목 (기본: 근무일지)")
+    p.add_argument(
+        "--month", default=None,
+        help="대상 월 YYYY-MM (기본: 이번 달). 과거 달을 주면 그 달 커밋만 긁고 mtime 스캔은 생략(백필)",
+    )
     return p.parse_args()
 
 
@@ -65,13 +70,13 @@ def clean_subject(subj):
     return s
 
 
-def _git_log_days(repo, author, first_day, today):
+def _git_log_days(repo, author, first_day, until):
     if not os.path.isdir(os.path.join(repo, ".git")):
         return {}
     cmd = [
         "git", "-C", repo, "log",
         f"--since={first_day.isoformat()} 00:00:00",
-        f"--until={today.isoformat()} 23:59:59",
+        f"--until={until.isoformat()} 23:59:59",
         "--no-merges",
         "--date=format:%Y-%m-%d",
         "--pretty=%ad\t%s",
@@ -98,11 +103,11 @@ def _git_log_days(repo, author, first_day, today):
     return by_day
 
 
-def collect_commits(repos, first_day, today):
+def collect_commits(repos, first_day, until):
     """repos: [(path, author_or_None), ...]. {date: [bullet,...]}"""
     merged = {}
     for repo, author in repos:
-        for d, bullets in _git_log_days(repo, author, first_day, today).items():
+        for d, bullets in _git_log_days(repo, author, first_day, until).items():
             merged.setdefault(d, [])
             for b in bullets:
                 if b not in merged[d]:
@@ -185,8 +190,8 @@ def render_auto(days, today):
     return "\n".join(lines).rstrip() + "\n"
 
 
-def note_template(today, title, auto_block):
-    ym = today.strftime("%Y-%m")
+def note_template(target, title, auto_block):
+    ym = target.strftime("%Y-%m")
     return f"""---
 type: {title}
 month: {ym}
@@ -226,10 +231,25 @@ def parse_repo_arg(spec):
     return spec, None
 
 
+def parse_month(spec, today):
+    """--month 값('YYYY-MM')을 그 달 1일로. 없거나 형식이 틀리면 이번 달 1일."""
+    if spec:
+        try:
+            dt = datetime.strptime(spec.strip(), "%Y-%m")
+            return date(dt.year, dt.month, 1)
+        except ValueError:
+            pass
+    return today.replace(day=1)
+
+
 def main():
     args = parse_args()
     today = date.today()
-    first_day = today.replace(day=1)
+    target = parse_month(args.month, today)      # 대상 월 1일
+    first_day = target
+    last_day = target.replace(day=calendar.monthrange(target.year, target.month)[1])
+    until = min(today, last_day)                 # 이번 달은 오늘까지, 과거 달은 말일까지
+    is_current_month = (target.year == today.year and target.month == today.month)
 
     repos = [parse_repo_arg(r) for r in args.repo]
     scan_repo = args.scan_repo or (repos[0][0] if repos else None)
@@ -246,11 +266,12 @@ def main():
 
     merged = parse_existing_auto(existing, first_day.year)
 
-    git_days = collect_commits(repos, first_day, today)
+    git_days = collect_commits(repos, first_day, until)
     for d, bullets in git_days.items():
         merged[d] = bullets
 
-    if not (today in git_days):
+    # 파일 mtime은 "오늘"만 유효하므로(과거는 못 믿음) 대상이 이번 달일 때만 오늘치 스캔
+    if is_current_month and not (today in git_days):
         tb = scan_today_files(scan_repo, today)
         if tb:
             merged[today] = tb
@@ -260,7 +281,7 @@ def main():
     if existing is not None:
         new_content = replace_auto(existing, auto_block)
     else:
-        new_content = note_template(today, args.title, auto_block)
+        new_content = note_template(target, args.title, auto_block)
 
     with open(note_path, "w", encoding="utf-8") as f:
         f.write(new_content)

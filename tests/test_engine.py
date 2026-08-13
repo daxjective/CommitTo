@@ -7,6 +7,13 @@ def _git(repo, *args):
     subprocess.run(["git", "-C", repo, *args], check=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+def _git_commit_at(repo, when, msg):
+    # author/committer date를 함께 고정해야 git log --since/--until(커밋일 기준)와
+    # %ad(작성일 기준) 둘 다 그 날짜로 잡힌다.
+    env = dict(os.environ, GIT_AUTHOR_DATE=when, GIT_COMMITTER_DATE=when)
+    subprocess.run(["git", "-C", repo, "commit", "-m", msg], check=True, env=env,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
 class EngineTest(unittest.TestCase):
     def test_creates_auto_block_from_commit(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -28,6 +35,32 @@ class EngineTest(unittest.TestCase):
                 body = f.read()
             self.assertIn("<!-- WORKLOG:AUTO:START -->", body)
             self.assertIn("첫 커밋 테스트", body)  # clean_subject가 'feat:' 제거
+
+    def test_month_targets_past_and_skips_out_of_range(self):
+        # --month 2026-05 로 과거 달을 지정하면 그 달 커밋만 긁고, 오늘 커밋은 제외.
+        # frontmatter month 도 대상 월(2026-05)로 찍힌다.
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = os.path.join(tmp, "repo")
+            os.makedirs(repo)
+            _git(repo, "init")
+            _git(repo, "config", "user.email", "me@ex.com")
+            _git(repo, "config", "user.name", "Me")
+            open(os.path.join(repo, "old.txt"), "w").close()
+            _git(repo, "add", "old.txt")
+            _git_commit_at(repo, "2026-05-15T10:00:00", "feat: 5월 작업")
+            open(os.path.join(repo, "new.txt"), "w").close()
+            _git(repo, "add", "new.txt")
+            _git(repo, "commit", "-m", "feat: 오늘 작업")   # 실제 오늘 = 대상 월 밖
+            note = os.path.join(tmp, "근무일지_2026-05.md")
+            out = subprocess.run(
+                ["python3", ENGINE, "--note", note, "--repo", repo, "--month", "2026-05"],
+                capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, out.stderr)
+            with open(note, encoding="utf-8") as f:
+                body = f.read()
+            self.assertIn("5월 작업", body)
+            self.assertNotIn("오늘 작업", body)      # 대상 월(2026-05) 밖 → 제외
+            self.assertIn("month: 2026-05", body)    # frontmatter가 대상 월
 
 if __name__ == "__main__":
     unittest.main()

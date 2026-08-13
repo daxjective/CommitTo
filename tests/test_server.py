@@ -63,6 +63,31 @@ class ServerTest(unittest.TestCase):
         self.assertIn("갱신 완료", res["log"])
         self.assertTrue(res["note_path"].endswith(".md"))
 
+    def test_target_route_accepts_month(self):
+        _req(self.base("/api/config"), "POST",
+             {"note_dir": "/notes", "note_prefix": "근무일지", "repos": []})
+        st, body = _req(self.base("/api/target?month=2026-05"))
+        self.assertEqual(st, 200)
+        d = json.loads(body)
+        self.assertEqual(d["name"], "근무일지_2026-05.md")
+
+    def test_update_passes_month_to_engine(self):
+        from types import SimpleNamespace
+        captured = {}
+        def fake_run(cmd, **kw):
+            captured["cmd"] = cmd
+            return SimpleNamespace(returncode=0,
+                                   stdout="갱신 완료: /notes/근무일지_2026-05.md\n", stderr="")
+        _req(self.base("/api/config"), "POST",
+             {"note_dir": "/notes", "runner": "native", "repos": [{"path": "/r"}]})
+        with mock.patch.object(server.subprocess, "run", fake_run):
+            st, body = _req(self.base("/api/update"), "POST", {"month": "2026-05"})
+        self.assertEqual(st, 200)
+        self.assertTrue(json.loads(body)["ok"])
+        cmd = captured["cmd"]
+        self.assertIn("--month", cmd)
+        self.assertEqual(cmd[cmd.index("--month") + 1], "2026-05")
+
     def test_open_folder_route(self):
         from unittest import mock
         called = {}
@@ -115,6 +140,19 @@ class ServerTest(unittest.TestCase):
              {"note_dir": "/x", "repos": [{"path": "~/r"}]})
         d = json.loads(_req(self.base("/api/doctor"))[1])
         self.assertFalse(d["first_run"])
+
+class TargetDateTest(unittest.TestCase):
+    def test_parses_valid_month(self):
+        from datetime import date
+        self.assertEqual(server._target_date("2026-05"), date(2026, 5, 1))
+
+    def test_bad_or_empty_month_falls_back_to_this_month(self):
+        from datetime import date
+        this_month = date.today().replace(day=1)
+        self.assertEqual(server._target_date("garbage"), this_month)
+        self.assertEqual(server._target_date(""), this_month)
+        self.assertEqual(server._target_date(None), this_month)
+
 
 class ExpandHomeTest(unittest.TestCase):
     def test_native_expands_tilde(self):
