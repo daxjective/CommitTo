@@ -111,6 +111,23 @@ def target_note(cfg, month=None):
     note = _expand_home(note, config.resolve_runner(cfg))
     return {"path": note, "name": os.path.basename(note)}
 
+def read_note(cfg, month=None):
+    """선택한 월의 노트 파일 내용을 읽어 인앱 미리보기에 넘긴다."""
+    note, _, _, _ = config.build_engine_args(cfg, _target_date(month))
+    note = _expand_home(note, config.resolve_runner(cfg))
+    read_path = note
+    # Windows 파이썬(프로덕션)에서 posix 경로(/mnt/c.., /home/..)는 못 읽으니 Windows 경로로 변환
+    if os.name == "nt" and read_path.startswith("/"):
+        read_path = config.to_win(read_path)
+    name = os.path.basename(note)
+    try:
+        with open(read_path, encoding="utf-8") as f:
+            return {"ok": True, "name": name, "text": f.read()}
+    except FileNotFoundError:
+        return {"ok": False, "name": name, "text": ""}
+    except Exception as e:
+        return {"ok": False, "name": name, "text": "", "error": str(e)}
+
 def open_note(cfg, note_path):
     if not note_path:
         return False
@@ -221,6 +238,10 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path == "/api/doctor":
             return self._send(200, json.dumps(
                 doctor(config.load_config(self.config_path)), ensure_ascii=False))
+        if parsed.path == "/api/note-content":
+            month = (parse_qs(parsed.query).get("month") or [None])[0]
+            return self._send(200, json.dumps(
+                read_note(config.load_config(self.config_path), month), ensure_ascii=False))
         return self._serve_static(self.path)
 
     def do_POST(self):

@@ -63,6 +63,28 @@ class ServerTest(unittest.TestCase):
         self.assertIn("갱신 완료", res["log"])
         self.assertTrue(res["note_path"].endswith(".md"))
 
+    def test_note_content_reads_target_file(self):
+        _req(self.base("/api/config"), "POST",
+             {"note_dir": self.tmp.name, "note_prefix": "근무일지",
+              "runner": "native", "repos": []})
+        tgt = json.loads(_req(self.base("/api/target?month=2026-05"))[1])
+        p = os.path.join(self.tmp.name, tgt["name"])
+        with open(p, "w", encoding="utf-8") as f:
+            f.write("# 테스트 노트\n\n- 항목 하나")
+        st, body = _req(self.base("/api/note-content?month=2026-05"))
+        self.assertEqual(st, 200)
+        d = json.loads(body)
+        self.assertTrue(d["ok"])
+        self.assertEqual(d["name"], "근무일지_2026-05.md")
+        self.assertIn("테스트 노트", d["text"])
+
+    def test_note_content_missing_is_not_ok(self):
+        _req(self.base("/api/config"), "POST",
+             {"note_dir": self.tmp.name, "runner": "native", "repos": []})
+        d = json.loads(_req(self.base("/api/note-content?month=2099-01"))[1])
+        self.assertFalse(d["ok"])
+        self.assertEqual(d["text"], "")
+
     def test_target_route_accepts_month(self):
         _req(self.base("/api/config"), "POST",
              {"note_dir": "/notes", "note_prefix": "근무일지", "repos": []})
