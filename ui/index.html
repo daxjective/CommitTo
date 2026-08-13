@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>근무일지 자동 초안 - Tomato Keycap Edition</title>
+<title>CommiTomato — 근무일지 자동 초안</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍅</text></svg>">
 <style>
   @font-face{font-family:'Pretendard';font-weight:400;src:url('ui/fonts/Pretendard-Regular.woff2') format('woff2');font-display:swap;}
   @font-face{font-family:'Pretendard';font-weight:500;src:url('ui/fonts/Pretendard-Medium.woff2') format('woff2');font-display:swap;}
@@ -538,6 +539,25 @@
     }catch(e){}
   }
   refreshTarget();
+
+  // === 첫 실행 온보딩 + 사전요건 점검 ===
+  async function onboard(){
+    try{
+      const d = await (await fetch('/api/doctor')).json();
+      const bad = (d.checks||[]).filter(c=>!c.ok);
+      if(bad.length){
+        appendLog('<span class="highlight">⚠️ 준비 확인:</span>');
+        bad.forEach(c=>appendLog('· <b>'+escapeHtml(c.name)+'</b> — '+escapeHtml(c.hint)));
+      }
+      if(d.first_run){
+        appendLog('<span class="success">🍅 처음이시죠?</span> <span class="dim">⚙ 설정에서 이름·노트 폴더·저장소를 넣고 [저장]하세요.</span>');
+        await loadCfg(); widget.classList.add('settings-open');
+      } else if(!bad.length){
+        appendLog('<span class="dim">준비 완료 — [자동 초안 갱신]을 눌러보세요.</span>');
+      }
+    }catch(e){}
+  }
+  onboard();
 </script>
 
 </body>

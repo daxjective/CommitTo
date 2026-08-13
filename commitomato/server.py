@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-import functools, json, os, subprocess, sys, platform
+import functools, json, os, shutil, subprocess, sys, platform
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -68,6 +68,29 @@ def _open_path(target):
         return True
     except Exception:
         return False
+
+def _cmd_ok(cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=10).returncode == 0
+    except Exception:
+        return False
+
+def doctor(cfg):
+    """첫 실행/문제 진단: 사전요건(git·wsl)과 설정(노트폴더·저장소) 점검."""
+    runner = config.resolve_runner(cfg)
+    checks = []
+    if runner == "wsl":
+        checks.append({"name": "WSL", "ok": bool(shutil.which("wsl")),
+                       "hint": "WSL 미설치 — ⚙ 설정에서 runner를 native로 바꾸세요"})
+        checks.append({"name": "git (WSL)", "ok": _cmd_ok(["wsl", "bash", "-lc", "command -v git"]),
+                       "hint": "WSL 안에 git 설치 필요 (sudo apt install git)"})
+    else:
+        checks.append({"name": "git", "ok": bool(shutil.which("git")),
+                       "hint": "git 설치 필요"})
+    nd = (cfg.get("note_dir") or "").strip()
+    checks.append({"name": "노트 폴더", "ok": bool(nd), "hint": "⚙ 설정에서 노트 폴더를 지정하세요"})
+    checks.append({"name": "저장소", "ok": bool(cfg.get("repos")), "hint": "⚙ 설정에서 저장소를 1개 이상 추가하세요"})
+    return {"checks": checks, "first_run": not (nd and cfg.get("repos"))}
 
 def target_note(cfg):
     """지금 설정으로 갱신하면 써질 노트 파일 경로(표시용)."""
@@ -180,6 +203,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/target":
             return self._send(200, json.dumps(
                 target_note(config.load_config(self.config_path)), ensure_ascii=False))
+        if self.path == "/api/doctor":
+            return self._send(200, json.dumps(
+                doctor(config.load_config(self.config_path)), ensure_ascii=False))
         return self._serve_static(self.path)
 
     def do_POST(self):

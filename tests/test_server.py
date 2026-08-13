@@ -106,6 +106,16 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(d["name"].endswith(".md"))
         self.assertTrue(d["path"].endswith(d["name"]))
 
+    def test_doctor_route(self):
+        _req(self.base("/api/config"), "POST", {"note_dir": "", "repos": []})
+        d = json.loads(_req(self.base("/api/doctor"))[1])
+        self.assertTrue(d["first_run"])
+        self.assertGreaterEqual(len(d["checks"]), 2)
+        _req(self.base("/api/config"), "POST",
+             {"note_dir": "/x", "repos": [{"path": "~/r"}]})
+        d = json.loads(_req(self.base("/api/doctor"))[1])
+        self.assertFalse(d["first_run"])
+
 class ExpandHomeTest(unittest.TestCase):
     def test_native_expands_tilde(self):
         self.assertEqual(server._expand_home("~/x", "native"),
