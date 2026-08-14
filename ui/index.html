@@ -320,6 +320,7 @@
   /* 과거 달일 때만 뜨는 배지 — nowrap 이라 공간 부족 시 통째로 다음 줄로 */
   .month-note{font-size:11px;font-weight:700;color:var(--tomato-shadow);white-space:nowrap;
     background:#FFF3F4;padding:4px 9px;border-radius:999px;box-shadow:inset 0 0 0 1px #FFD6D8;}
+  .month-note.info{color:var(--text-sub);background:var(--key-white);box-shadow:inset 0 0 0 1px var(--key-white-shadow);}
   .month-note:empty{display:none;}
 
   /* 종료 확인 모달 */
@@ -435,36 +436,36 @@
     }
   }
 
+  // 도각! : ① 짧은 노이즈 '클릭'(각) + ② 낮은 삼각파 '통' 울림(도) 두 겹 합성 → 기계식 키캡
   function playThockSound(type) {
     if (!audioCtx) return;
-
-    const osc = audioCtx.createOscillator();
-    const gainNode = audioCtx.createGain();
-
-    osc.connect(gainNode);
-    gainNode.connect(audioCtx.destination);
-
-    osc.type = 'sine'; // 둥근 소리
-
     const now = audioCtx.currentTime;
+    const down = type === 'down';
 
-    if (type === 'down') {
-      // 누를 때: 살짝 묵직한 도각 소리
-      osc.frequency.setValueAtTime(300, now);
-      osc.frequency.exponentialRampToValueAtTime(40, now + 0.05);
-      gainNode.gain.setValueAtTime(1, now);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
-      osc.start(now);
-      osc.stop(now + 0.05);
-    } else {
-      // 뗄 때: 살짝 경쾌한 찰칵 소리
-      osc.frequency.setValueAtTime(400, now);
-      osc.frequency.exponentialRampToValueAtTime(80, now + 0.04);
-      gainNode.gain.setValueAtTime(0.8, now);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.04);
-      osc.start(now);
-      osc.stop(now + 0.04);
+    // ① 클릭 트랜지언트 — 지수 감쇠 노이즈를 대역통과로 깎아 '탁' 소리
+    const dur = 0.035;
+    const buf = audioCtx.createBuffer(1, Math.max(1, (audioCtx.sampleRate * dur) | 0), audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 3);
     }
+    const noise = audioCtx.createBufferSource(); noise.buffer = buf;
+    const bp = audioCtx.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = down ? 2100 : 3200; bp.Q.value = 0.7;
+    const ng = audioCtx.createGain(); ng.gain.value = down ? 0.55 : 0.4;
+    noise.connect(bp); bp.connect(ng); ng.connect(audioCtx.destination);
+    noise.start(now); noise.stop(now + dur);
+
+    // ② 바디 — 낮은 삼각파가 빠르게 떨어지는 '통' 울림 (누를 때 더 깊고 묵직)
+    const osc = audioCtx.createOscillator();
+    const og = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(down ? 175 : 235, now);
+    osc.frequency.exponentialRampToValueAtTime(down ? 68 : 105, now + 0.05);
+    og.gain.setValueAtTime(down ? 0.75 : 0.5, now);
+    og.gain.exponentialRampToValueAtTime(0.001, now + (down ? 0.07 : 0.05));
+    osc.connect(og); og.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.08);
   }
 
   // 모든 키캡 버튼에 소리 이벤트 연결
@@ -685,8 +686,14 @@
   function updateMonthNote(){
     const mp = $('monthPick'), note = $('monthNote'); if(!mp || !note) return;
     const past = mp.value && mp.value !== currentMonthStr();
-    note.textContent = past ? '지난 달은 커밋 기록만 모아요' : '';
-    note.title = past ? "‘파일 수정’ 기록은 오늘 것만 잡히기 때문에, 지난 달은 git 커밋만 반영돼요." : '';
+    if(past){
+      note.textContent = '지난 달은 커밋 기록만 모아요';
+      note.title = "‘파일 수정’ 기록은 오늘 것만 잡히기 때문에, 지난 달은 git 커밋만 반영돼요.";
+    } else {
+      note.textContent = '이번 달 · 커밋 + 오늘 수정 파일';
+      note.title = "이번 달은 git 커밋에, 오늘 수정했지만 아직 커밋 안 한 파일까지 함께 모아요.";
+    }
+    note.classList.toggle('info', !past);   // 이번 달=은은한 회색, 지난 달=분홍 주의
   }
   (function initMonthPick(){
     const mp = $('monthPick'); if(!mp) return;
