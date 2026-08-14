@@ -20,6 +20,10 @@ cp config.example.json config.json   # Windows면 copy config.example.json confi
 
 브라우저가 뜨면 `↻ 자동 초안 갱신` 누르면 끝. 바탕화면에 🍅 아이콘 두고 싶으면 `바로가기 만들기.bat` 한 번만 실행.
 
+<img src="assets/screenshots/idle-log-tab.png" width="420" alt="첫 실행 화면 — 로그 탭에 준비 완료 메시지">
+
+이렇게 뜨면 성공. `↻ 자동 초안 갱신`을 누르면 로그 탭에 진행 상황이 실시간으로 찍힌다.
+
 `config.json`은 `.gitignore`에 있어서 커밋 안 됨 — 각자 자기 정보 넣어도 안전함.
 
 ---
@@ -32,7 +36,15 @@ cp config.example.json config.json   # Windows면 copy config.example.json confi
 - 헤더 월 피커로 지난 달도 백필 가능. 단 "커밋 없는 날"을 파일 수정시각으로 잡는 건 **오늘만** 유효해서, 지난 달은 커밋 기록만 채워짐
 - 로그/미리보기 탭에서 생성된 노트를 앱 안에서 바로 읽을 수 있음. 외부 편집은 `📄 노트 열기`
 
+<img src="assets/screenshots/preview-tab.png" width="420" alt="미리보기 탭 — 생성된 근무일지를 앱 안에서 바로 읽기">
+
+`미리보기` 탭 누르면 방금 갱신된 노트를 이렇게 바로 읽어볼 수 있다(외부 앱 안 켜도 됨).
+
 ## 설정 필드
+
+<img src="assets/screenshots/settings-panel.png" width="480" alt="⚙ 설정 화면 — 이름·이메일·노트 폴더·저장소 목록 입력">
+
+`⚙ 설정` 누르면 이 화면. 아래 표는 여기서 입력한 값들이 `config.json`에 어떻게 저장되는지의 상세.
 
 | 필드 | 의미 |
 |---|---|
