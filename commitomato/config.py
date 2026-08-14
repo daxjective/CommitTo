@@ -4,10 +4,18 @@ import json, os, posixpath, shutil, subprocess
 PKG_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_CONFIG_PATH = os.path.join(PKG_DIR, "..", "config.json")
 
-# Windows에서 wsl.exe/git 등 콘솔 프로그램을 띄울 때 잠깐 뜨는 검은 콘솔 창을 숨긴다.
-# (pythonw 로 실행돼 부모에 콘솔이 없으면 콘솔 자식마다 새 창이 깜빡임 → 이 플래그로 차단)
+# Windows에서 wsl.exe/git 등 콘솔 프로그램을 띄울 때 뜨는 검은 콘솔 창을 숨긴다.
+# CREATE_NO_WINDOW 만으로는 wsl.exe 콘솔이 안 숨는 빌드가 있어 STARTUPINFO(SW_HIDE)도 함께 준다.
 # 다른 OS(비-nt)에서는 빈 dict 라 아무 영향 없음.
-NO_WINDOW = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
+def _no_window():
+    if os.name != "nt":
+        return {}
+    si = subprocess.STARTUPINFO()
+    si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    si.wShowWindow = subprocess.SW_HIDE
+    return {"creationflags": subprocess.CREATE_NO_WINDOW, "startupinfo": si}
+
+NO_WINDOW = _no_window()
 
 DEFAULTS = {
     "name": "",

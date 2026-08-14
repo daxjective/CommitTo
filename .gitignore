@@ -2,3 +2,4 @@ config.json
 __pycache__/
 *.pyc
 .superpowers/
+_소리테스트.html

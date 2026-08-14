@@ -436,36 +436,36 @@
     }
   }
 
-  // 도각! : ① 짧은 노이즈 '클릭'(각) + ② 낮은 삼각파 '통' 울림(도) 두 겹 합성 → 기계식 키캡
   function playThockSound(type) {
     if (!audioCtx) return;
-    const now = audioCtx.currentTime;
-    const down = type === 'down';
 
-    // ① 클릭 트랜지언트 — 지수 감쇠 노이즈를 대역통과로 깎아 '탁' 소리
-    const dur = 0.035;
-    const buf = audioCtx.createBuffer(1, Math.max(1, (audioCtx.sampleRate * dur) | 0), audioCtx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 3);
-    }
-    const noise = audioCtx.createBufferSource(); noise.buffer = buf;
-    const bp = audioCtx.createBiquadFilter();
-    bp.type = 'bandpass'; bp.frequency.value = down ? 2100 : 3200; bp.Q.value = 0.7;
-    const ng = audioCtx.createGain(); ng.gain.value = down ? 0.55 : 0.4;
-    noise.connect(bp); bp.connect(ng); ng.connect(audioCtx.destination);
-    noise.start(now); noise.stop(now + dur);
-
-    // ② 바디 — 낮은 삼각파가 빠르게 떨어지는 '통' 울림 (누를 때 더 깊고 묵직)
     const osc = audioCtx.createOscillator();
-    const og = audioCtx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(down ? 175 : 235, now);
-    osc.frequency.exponentialRampToValueAtTime(down ? 68 : 105, now + 0.05);
-    og.gain.setValueAtTime(down ? 0.75 : 0.5, now);
-    og.gain.exponentialRampToValueAtTime(0.001, now + (down ? 0.07 : 0.05));
-    osc.connect(og); og.connect(audioCtx.destination);
-    osc.start(now); osc.stop(now + 0.08);
+    const gainNode = audioCtx.createGain();
+
+    osc.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+
+    osc.type = 'sine'; // 둥근 소리
+
+    const now = audioCtx.currentTime;
+
+    if (type === 'down') {
+      // 누를 때: 살짝 묵직한 도각 소리
+      osc.frequency.setValueAtTime(300, now);
+      osc.frequency.exponentialRampToValueAtTime(40, now + 0.05);
+      gainNode.gain.setValueAtTime(1, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    } else {
+      // 뗄 때: 살짝 경쾌한 찰칵 소리
+      osc.frequency.setValueAtTime(400, now);
+      osc.frequency.exponentialRampToValueAtTime(80, now + 0.04);
+      gainNode.gain.setValueAtTime(0.8, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.04);
+      osc.start(now);
+      osc.stop(now + 0.04);
+    }
   }
 
   // 모든 키캡 버튼에 소리 이벤트 연결
