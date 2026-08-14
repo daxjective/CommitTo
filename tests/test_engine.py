@@ -115,6 +115,34 @@ class EngineTest(unittest.TestCase):
             self.assertIn("윤년 2월 29일 작업", body)
             self.assertIn("month: 2024-02", body)
 
+    def test_month_30day_boundary_june(self):
+        # 30일 달 경계: 2025-06 말일=30일. 말일(6/30)은 포함, 다음 달 첫날(7/1)은 제외.
+        # 말일을 31로 잘못 잡으면 date(2025,6,31)가 없어 엔진이 터지므로, 30 계산이어야만 통과.
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = os.path.join(tmp, "repo")
+            os.makedirs(repo)
+            _git(repo, "init")
+            _git(repo, "config", "user.email", "me@ex.com")
+            _git(repo, "config", "user.name", "Me")
+            for fn, when, msg in [
+                ("jun30.txt", "2025-06-30T10:00:00", "feat: 6월 말일 작업"),
+                ("jul01.txt", "2025-07-01T09:00:00", "feat: 7월 초 작업"),
+            ]:
+                open(os.path.join(repo, fn), "w").close()
+                _git(repo, "add", fn)
+                _git_commit_at(repo, when, msg)
+            note = os.path.join(tmp, "근무일지_2025-06.md")
+            out = subprocess.run(
+                ["python3", ENGINE, "--note", note, "--repo", repo, "--month", "2025-06"],
+                capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, out.stderr)
+            with open(note, encoding="utf-8") as f:
+                body = f.read()
+            self.assertIn("6/30", body)                 # 말일(30일)이 창 안
+            self.assertIn("6월 말일 작업", body)
+            self.assertNotIn("7월 초 작업", body)        # 다음 달 첫날 = 창 밖
+            self.assertIn("month: 2025-06", body)
+
 
 class ParseMonthTest(unittest.TestCase):
     TODAY = date(2026, 8, 14)
