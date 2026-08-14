@@ -1,5 +1,6 @@
 import os, subprocess, tempfile, unittest
 from datetime import date
+from committo import engine
 
 ENGINE = os.path.join(os.path.dirname(__file__), "..", "committo", "engine.py")
 
@@ -61,6 +62,75 @@ class EngineTest(unittest.TestCase):
             self.assertIn("5월 작업", body)
             self.assertNotIn("오늘 작업", body)      # 대상 월(2026-05) 밖 → 제외
             self.assertIn("month: 2026-05", body)    # frontmatter가 대상 월
+
+    def test_month_year_boundary_december(self):
+        # 연말 경계: --month 2025-12 는 12월만. 직전 11월/다음 해 1월은 both 경계에서 제외.
+        # (--since 2025-12-01, --until 2025-12-31 이 연도까지 정확히 걸리는지)
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = os.path.join(tmp, "repo")
+            os.makedirs(repo)
+            _git(repo, "init")
+            _git(repo, "config", "user.email", "me@ex.com")
+            _git(repo, "config", "user.name", "Me")
+            for fn, when, msg in [
+                ("nov.txt", "2025-11-30T10:00:00", "feat: 11월 말일 작업"),
+                ("dec.txt", "2025-12-15T10:00:00", "feat: 12월 중순 작업"),
+                ("jan.txt", "2026-01-02T10:00:00", "feat: 1월 초 작업"),
+            ]:
+                open(os.path.join(repo, fn), "w").close()
+                _git(repo, "add", fn)
+                _git_commit_at(repo, when, msg)
+            note = os.path.join(tmp, "근무일지_2025-12.md")
+            out = subprocess.run(
+                ["python3", ENGINE, "--note", note, "--repo", repo, "--month", "2025-12"],
+                capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, out.stderr)
+            with open(note, encoding="utf-8") as f:
+                body = f.read()
+            self.assertIn("12월 중순 작업", body)       # 대상 월 포함
+            self.assertNotIn("11월 말일 작업", body)    # 직전 달(연말 아래 경계) 제외
+            self.assertNotIn("1월 초 작업", body)       # 다음 해 1월(연초 위 경계) 제외
+            self.assertIn("month: 2025-12", body)
+
+    def test_month_leap_february_includes_29th(self):
+        # 윤년 경계: 2024-02 의 말일은 29일. 말일을 28로 잘못 계산하면 2/29 커밋이
+        # --until(2월 28일) 밖으로 밀려 빠진다. calendar.monthrange 윤년 처리 검증.
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = os.path.join(tmp, "repo")
+            os.makedirs(repo)
+            _git(repo, "init")
+            _git(repo, "config", "user.email", "me@ex.com")
+            _git(repo, "config", "user.name", "Me")
+            open(os.path.join(repo, "leap.txt"), "w").close()
+            _git(repo, "add", "leap.txt")
+            _git_commit_at(repo, "2024-02-29T12:00:00", "feat: 윤년 2월 29일 작업")
+            note = os.path.join(tmp, "근무일지_2024-02.md")
+            out = subprocess.run(
+                ["python3", ENGINE, "--note", note, "--repo", repo, "--month", "2024-02"],
+                capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, out.stderr)
+            with open(note, encoding="utf-8") as f:
+                body = f.read()
+            self.assertIn("2/29", body)                 # 말일 커밋이 살아 있어야
+            self.assertIn("윤년 2월 29일 작업", body)
+            self.assertIn("month: 2024-02", body)
+
+
+class ParseMonthTest(unittest.TestCase):
+    TODAY = date(2026, 8, 14)
+
+    def test_parses_boundary_months(self):
+        self.assertEqual(engine.parse_month("2025-12", self.TODAY), date(2025, 12, 1))
+        self.assertEqual(engine.parse_month("2024-02", self.TODAY), date(2024, 2, 1))
+        self.assertEqual(engine.parse_month("2026-01", self.TODAY), date(2026, 1, 1))
+
+    def test_bad_or_empty_falls_back_to_this_month(self):
+        first = date(2026, 8, 1)
+        self.assertEqual(engine.parse_month("garbage", self.TODAY), first)
+        self.assertEqual(engine.parse_month("2026-13", self.TODAY), first)   # 13월 → 폴백
+        self.assertEqual(engine.parse_month("", self.TODAY), first)
+        self.assertEqual(engine.parse_month(None, self.TODAY), first)
+
 
 if __name__ == "__main__":
     unittest.main()
