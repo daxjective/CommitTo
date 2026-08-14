@@ -4,7 +4,7 @@ from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-from commitomato import config
+from committo import config
 
 ROOT = os.path.dirname(config.PKG_DIR)          # repo 루트
 UI_DIR = os.path.join(ROOT, "ui")
@@ -193,7 +193,7 @@ def pick_folder(initial):
     if os.name == "nt" and init.startswith("/"):
         init = config.to_win(init)                     # 다이얼로그 시작폴더는 Windows 경로
     try:
-        r = subprocess.run([sys.executable, "-m", "commitomato.pick_folder", init],
+        r = subprocess.run([sys.executable, "-m", "committo.pick_folder", init],
                            capture_output=True, text=True,
                            encoding="utf-8", errors="replace", cwd=ROOT, **config.NO_WINDOW)
     except Exception:

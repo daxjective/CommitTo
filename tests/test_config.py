@@ -2,7 +2,7 @@ import os, json, tempfile, unittest
 from datetime import date
 from types import SimpleNamespace
 from unittest import mock
-from commitomato import config
+from committo import config
 
 class ConfigTest(unittest.TestCase):
     def test_load_defaults_when_missing(self):
@@ -89,10 +89,10 @@ class ConfigTest(unittest.TestCase):
             captured["cmd"] = cmd
             return SimpleNamespace(stdout="/mnt/c/x\n", returncode=0)
         with mock.patch.object(config.subprocess, "run", fake_run):
-            out = config.to_wsl(r"C:\Users\me\CommiTomato\commitomato\engine.py")
+            out = config.to_wsl(r"C:\Users\me\CommitTo\committo\engine.py")
         self.assertNotIn("\\", captured["cmd"][-1])
         self.assertEqual(captured["cmd"][-1],
-                         "C:/Users/me/CommiTomato/commitomato/engine.py")
+                         "C:/Users/me/CommitTo/committo/engine.py")
         self.assertEqual(out, "/mnt/c/x")
 
 if __name__ == "__main__":

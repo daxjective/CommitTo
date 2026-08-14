@@ -1,8 +1,8 @@
-# CommiTomato Implementation Plan
+# CommitTo Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** git 커밋 이력을 모아 근무일지 자동 초안을 만들고, 토마토 키캡 웹 GUI로 관리하는 독립 도구 `CommiTomato`를 만든다.
+**Goal:** git 커밋 이력을 모아 근무일지 자동 초안을 만들고, 토마토 키캡 웹 GUI로 관리하는 독립 도구 `CommitTo`를 만든다.
 
 **Architecture:** Windows 파이썬이 표준 라이브러리 HTTP 서버를 로컬(127.0.0.1)에 띄우고, 브라우저 앱모드로 `ui/index.html`(목업)을 연다. GUI의 fetch가 `/api/*`를 호출하면 서버가 `engine.py`를 실행하는데, Windows+WSL이면 `wsl python3`로, 아니면 네이티브로 실행한다(runner 자동 판별). 설정은 `config.json`(git 제외)에 저장.
 
@@ -17,8 +17,8 @@
 - **runner:** `auto` = (os.name=='nt' and `wsl` 존재) → `wsl`, 아니면 `native`. `native`/`wsl` 강제 가능.
 - **보안:** 서버는 `127.0.0.1`만 바인딩. `config.json`은 `.gitignore`.
 - **UI 언어:** 한국어. 목업의 토마토 키캡 룩·타건음·픽셀폰트 로그 유지.
-- **repo:** `daxjective/CommiTomato` **Private**.
-- **작업 루트:** `C:\Users\cloocus\Documents\CommiTomato` = WSL `/mnt/c/Users/cloocus/Documents/CommiTomato`.
+- **repo:** `daxjective/CommitTo` **Private**.
+- **작업 루트:** `C:\Users\cloocus\Documents\CommitTo` = WSL `/mnt/c/Users/cloocus/Documents/CommitTo`.
 
 ---
 
@@ -26,17 +26,17 @@
 
 | 파일 | 책임 |
 |---|---|
-| `commitomato/__init__.py` | 패키지 마커 (빈 파일) |
-| `commitomato/engine.py` | 커밋로그→자동초안 (원본 이식, 독립 실행 스크립트) |
-| `commitomato/config.py` | config.json 로드/저장, 기본값, runner 판별, 경로변환, 엔진 인자 조립 |
-| `commitomato/server.py` | HTTP 서버 + `/api/*` 핸들러 + 정적 서빙 |
-| `commitomato/launcher.py` | 빈 포트 탐색 + 서버 기동 + 브라우저 앱모드 |
+| `committo/__init__.py` | 패키지 마커 (빈 파일) |
+| `committo/engine.py` | 커밋로그→자동초안 (원본 이식, 독립 실행 스크립트) |
+| `committo/config.py` | config.json 로드/저장, 기본값, runner 판별, 경로변환, 엔진 인자 조립 |
+| `committo/server.py` | HTTP 서버 + `/api/*` 핸들러 + 정적 서빙 |
+| `committo/launcher.py` | 빈 포트 탐색 + 서버 기동 + 브라우저 앱모드 |
 | `ui/index.html` | GUI (메인 + 설정, 단일 페이지) |
 | `ui/fonts/*.woff2` | Pretendard 400·500·700·800 + Galmuri11 |
 | `tests/test_engine.py` | 엔진 회귀 테스트 |
 | `tests/test_config.py` | config 로드/저장·runner·인자조립 |
 | `tests/test_server.py` | `/api/*` 엔드포인트 |
-| `CommiTomato.bat` / `commitomato.sh` | 진입점 |
+| `CommitTo.bat` / `committo.sh` | 진입점 |
 | `config.example.json` / `README.md` / `.gitignore` | 템플릿·문서·무시규칙 |
 
 ---
@@ -44,16 +44,16 @@
 ## Task 1: 스캐폴드 + 엔진 이식
 
 **Files:**
-- Create: `commitomato/__init__.py`, `commitomato/engine.py`, `.gitignore`, `tests/__init__.py`, `tests/test_engine.py`
-- Run in: `/mnt/c/Users/cloocus/Documents/CommiTomato`
+- Create: `committo/__init__.py`, `committo/engine.py`, `.gitignore`, `tests/__init__.py`, `tests/test_engine.py`
+- Run in: `/mnt/c/Users/cloocus/Documents/CommitTo`
 
 **Interfaces:**
-- Produces: `commitomato/engine.py` 독립 스크립트. 실행 `python3 commitomato/engine.py --note <p> --repo <path[:email]> [--scan-repo <p>] [--title <t>]` → 노트 파일 생성/갱신 + stdout `갱신 완료: <p>`.
+- Produces: `committo/engine.py` 독립 스크립트. 실행 `python3 committo/engine.py --note <p> --repo <path[:email]> [--scan-repo <p>] [--title <t>]` → 노트 파일 생성/갱신 + stdout `갱신 완료: <p>`.
 
 - [ ] **Step 1: git init + .gitignore**
 
 ```bash
-cd /mnt/c/Users/cloocus/Documents/CommiTomato
+cd /mnt/c/Users/cloocus/Documents/CommitTo
 git init -b main
 ```
 
@@ -67,9 +67,9 @@ __pycache__/
 - [ ] **Step 2: 엔진 원본을 그대로 복사**
 
 ```bash
-mkdir -p commitomato tests
-cp ~/.claude/skills/worklog/scripts/gen_worklog.py commitomato/engine.py
-touch commitomato/__init__.py tests/__init__.py
+mkdir -p committo tests
+cp ~/.claude/skills/worklog/scripts/gen_worklog.py committo/engine.py
+touch committo/__init__.py tests/__init__.py
 ```
 
 - [ ] **Step 3: 엔진 회귀 테스트 작성 (실패 확인용)**
@@ -79,7 +79,7 @@ touch commitomato/__init__.py tests/__init__.py
 import os, subprocess, tempfile, unittest
 from datetime import date
 
-ENGINE = os.path.join(os.path.dirname(__file__), "..", "commitomato", "engine.py")
+ENGINE = os.path.join(os.path.dirname(__file__), "..", "committo", "engine.py")
 
 def _git(repo, *args):
     subprocess.run(["git", "-C", repo, *args], check=True,
@@ -112,7 +112,7 @@ if __name__ == "__main__":
 
 - [ ] **Step 4: 실패 확인**
 
-Run: `cd /mnt/c/Users/cloocus/Documents/CommiTomato && python3 -m unittest tests.test_engine -v`
+Run: `cd /mnt/c/Users/cloocus/Documents/CommitTo && python3 -m unittest tests.test_engine -v`
 Expected: 만약 복사 누락이면 FAIL. 복사 정상이면 바로 PASS (엔진은 검증된 원본).
 
 - [ ] **Step 5: PASS 확인 후 커밋**
@@ -127,12 +127,12 @@ git add -A && git commit -m "feat: 스캐폴드 + 엔진 이식 + 회귀 테스�
 ## Task 2: config.py — 설정·runner·인자 조립
 
 **Files:**
-- Create: `commitomato/config.py`, `tests/test_config.py`
+- Create: `committo/config.py`, `tests/test_config.py`
 
 **Interfaces:**
 - Consumes: 없음.
 - Produces:
-  - `PKG_DIR` (str) = 이 파일이 있는 `commitomato/` 절대경로.
+  - `PKG_DIR` (str) = 이 파일이 있는 `committo/` 절대경로.
   - `DEFAULTS` (dict).
   - `load_config(path=None) -> dict` : 없으면 DEFAULTS 복사본.
   - `save_config(cfg, path=None) -> None`.
@@ -147,7 +147,7 @@ git add -A && git commit -m "feat: 스캐폴드 + 엔진 이식 + 회귀 테스�
 import os, json, tempfile, unittest
 from datetime import date
 from unittest import mock
-from commitomato import config
+from committo import config
 
 class ConfigTest(unittest.TestCase):
     def test_load_defaults_when_missing(self):
@@ -202,7 +202,7 @@ Expected: FAIL (`No module named ... config` 관련).
 
 - [ ] **Step 3: config.py 구현**
 
-`commitomato/config.py`:
+`committo/config.py`:
 ```python
 # -*- coding: utf-8 -*-
 import json, os, shutil, subprocess
@@ -286,7 +286,7 @@ git add -A && git commit -m "feat: config 로드/저장 + runner 판별 + 엔진
 ## Task 3: server.py — 정적 서빙 + config 엔드포인트
 
 **Files:**
-- Create: `commitomato/server.py`, `tests/test_server.py`
+- Create: `committo/server.py`, `tests/test_server.py`
 - Create (임시 stub): `ui/index.html` (한 줄, Task 6에서 교체)
 
 **Interfaces:**
@@ -300,7 +300,7 @@ git add -A && git commit -m "feat: config 로드/저장 + runner 판별 + 엔진
 
 ```bash
 mkdir -p ui
-printf '<!doctype html><title>CommiTomato</title><h1>ok</h1>' > ui/index.html
+printf '<!doctype html><title>CommitTo</title><h1>ok</h1>' > ui/index.html
 ```
 
 - [ ] **Step 2: 테스트 작성**
@@ -308,7 +308,7 @@ printf '<!doctype html><title>CommiTomato</title><h1>ok</h1>' > ui/index.html
 `tests/test_server.py`:
 ```python
 import json, os, tempfile, threading, unittest, urllib.request
-from commitomato import server
+from committo import server
 
 def _req(url, method="GET", data=None):
     body = json.dumps(data).encode() if data is not None else None
@@ -332,7 +332,7 @@ class ServerTest(unittest.TestCase):
     def test_index_served(self):
         st, body = _req(self.base("/"))
         self.assertEqual(st, 200)
-        self.assertIn("CommiTomato", body)
+        self.assertIn("CommitTo", body)
 
     def test_get_config_defaults(self):
         st, body = _req(self.base("/api/config"))
@@ -357,13 +357,13 @@ Expected: FAIL (server 모듈/`make_server` 없음).
 
 - [ ] **Step 4: server.py 구현 (이 태스크 범위: 정적 + config)**
 
-`commitomato/server.py`:
+`committo/server.py`:
 ```python
 # -*- coding: utf-8 -*-
 import json, os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from commitomato import config
+from committo import config
 
 ROOT = os.path.dirname(config.PKG_DIR)          # repo 루트
 UI_DIR = os.path.join(ROOT, "ui")
@@ -438,7 +438,7 @@ git add -A && git commit -m "feat: 로컬 서버 + 정적 서빙 + config API"
 ## Task 4: server.py — /api/update · /api/open · /api/quit
 
 **Files:**
-- Modify: `commitomato/server.py` (do_POST에 라우트 추가, 엔진 실행 로직)
+- Modify: `committo/server.py` (do_POST에 라우트 추가, 엔진 실행 로직)
 - Modify: `tests/test_server.py` (update 테스트 추가)
 
 **Interfaces:**
@@ -484,7 +484,7 @@ Expected: FAIL (route 없음 → ok False/404).
 
 - [ ] **Step 3: server.py에 엔진 실행 로직 추가**
 
-`commitomato/server.py` 상단 import에 `import subprocess, sys, platform`, `from datetime import date` 추가. 그리고 헬퍼 + 라우트:
+`committo/server.py` 상단 import에 `import subprocess, sys, platform`, `from datetime import date` 추가. 그리고 헬퍼 + 라우트:
 ```python
 ENGINE = os.path.join(config.PKG_DIR, "engine.py")
 
@@ -560,7 +560,7 @@ git add -A && git commit -m "feat: /api/update·open·quit + runner별 엔진 �
 ## Task 5: launcher.py — 포트 탐색 + 브라우저 앱모드
 
 **Files:**
-- Create: `commitomato/launcher.py`, `tests/test_launcher.py`
+- Create: `committo/launcher.py`, `tests/test_launcher.py`
 
 **Interfaces:**
 - Consumes: `server.make_server`.
@@ -575,7 +575,7 @@ git add -A && git commit -m "feat: /api/update·open·quit + runner별 엔진 �
 ```python
 import socket, unittest
 from unittest import mock
-from commitomato import launcher
+from committo import launcher
 
 class LauncherTest(unittest.TestCase):
     def test_find_free_port_returns_open_one(self):
@@ -612,12 +612,12 @@ Expected: FAIL.
 
 - [ ] **Step 3: launcher.py 구현**
 
-`commitomato/launcher.py`:
+`committo/launcher.py`:
 ```python
 # -*- coding: utf-8 -*-
 import os, shutil, socket, subprocess, threading, time, webbrowser
 
-from commitomato import config, server
+from committo import config, server
 
 HOST = "127.0.0.1"
 PORTS = [8770, 8771, 8772, 8773, 8774]
@@ -807,8 +807,8 @@ $('btnSaveCfg').onclick=async()=>{
 - [ ] **Step 6: 서버로 수동 확인**
 
 ```bash
-cd /mnt/c/Users/cloocus/Documents/CommiTomato
-python3 -c "from commitomato import server; s=server.make_server('127.0.0.1',8770,'config.json'); import threading; threading.Thread(target=s.serve_forever,daemon=True).start(); import urllib.request; print('index ok:', 'settingsView' in urllib.request.urlopen('http://127.0.0.1:8770/').read().decode()); s.shutdown()"
+cd /mnt/c/Users/cloocus/Documents/CommitTo
+python3 -c "from committo import server; s=server.make_server('127.0.0.1',8770,'config.json'); import threading; threading.Thread(target=s.serve_forever,daemon=True).start(); import urllib.request; print('index ok:', 'settingsView' in urllib.request.urlopen('http://127.0.0.1:8770/').read().decode()); s.shutdown()"
 ```
 Expected: `index ok: True` (설정 뷰 포함 확인). 자동 서버 테스트도 여전히 통과:
 `python3 -m unittest tests.test_server -v`
@@ -831,7 +831,7 @@ git add -A && git commit -m "feat: GUI 목업 이식 + API 연동 + 설정 화�
 - [ ] **Step 1: 폰트 5개 다운로드 (인터넷 필요, 최초 1회)**
 
 ```bash
-cd /mnt/c/Users/cloocus/Documents/CommiTomato && mkdir -p ui/fonts && cd ui/fonts
+cd /mnt/c/Users/cloocus/Documents/CommitTo && mkdir -p ui/fonts && cd ui/fonts
 B=https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.8/dist/web/static/woff2
 curl -fsSL -o Pretendard-Regular.woff2   $B/Pretendard-Regular.woff2
 curl -fsSL -o Pretendard-Medium.woff2    $B/Pretendard-Medium.woff2
@@ -850,7 +850,7 @@ Expected: 5개 파일, 각 수백 KB~1MB, `Web Open Font Format`.
 - [ ] **Step 3: 서버가 woff2를 200으로 서빙하는지 확인**
 
 ```bash
-python3 -c "from commitomato import server; s=server.make_server('127.0.0.1',8775,'config.json'); import threading; threading.Thread(target=s.serve_forever,daemon=True).start(); import urllib.request; r=urllib.request.urlopen('http://127.0.0.1:8775/ui/fonts/Galmuri11.woff2'); print('woff2:', r.status, r.headers['Content-Type']); s.shutdown()"
+python3 -c "from committo import server; s=server.make_server('127.0.0.1',8775,'config.json'); import threading; threading.Thread(target=s.serve_forever,daemon=True).start(); import urllib.request; r=urllib.request.urlopen('http://127.0.0.1:8775/ui/fonts/Galmuri11.woff2'); print('woff2:', r.status, r.headers['Content-Type']); s.shutdown()"
 ```
 Expected: `woff2: 200 font/woff2`.
 
@@ -865,35 +865,35 @@ git add -A && git commit -m "assets: Pretendard 4굵기 + Galmuri11 로컬 번�
 ## Task 8: 런처 스크립트 (bat / sh)
 
 **Files:**
-- Create: `CommiTomato.bat`, `commitomato.sh`
+- Create: `CommitTo.bat`, `committo.sh`
 
-**Interfaces:** `commitomato.launcher:main` 호출.
+**Interfaces:** `committo.launcher:main` 호출.
 
-- [ ] **Step 1: CommiTomato.bat**
+- [ ] **Step 1: CommitTo.bat**
 
 ```bat
 @echo off
-rem CommiTomato — 더블클릭 진입점. %~dp0 기준 self-locating.
+rem CommitTo — 더블클릭 진입점. %~dp0 기준 self-locating.
 cd /d "%~dp0"
-where pythonw >nul 2>nul && (start "" pythonw -m commitomato.launcher) || (start "" python -m commitomato.launcher)
+where pythonw >nul 2>nul && (start "" pythonw -m committo.launcher) || (start "" python -m committo.launcher)
 ```
 
-- [ ] **Step 2: commitomato.sh (Linux/Mac 네이티브)**
+- [ ] **Step 2: committo.sh (Linux/Mac 네이티브)**
 
 ```bash
 #!/usr/bin/env bash
 cd "$(dirname "$0")" || exit 1
-python3 -m commitomato.launcher
+python3 -m committo.launcher
 ```
 ```bash
-chmod +x commitomato.sh
+chmod +x committo.sh
 ```
 
 - [ ] **Step 3: 모듈 실행 경로 확인 (native로 헤드리스 기동 후 종료)**
 
 ```bash
-cd /mnt/c/Users/cloocus/Documents/CommiTomato
-python3 -c "from commitomato import launcher; print('port', launcher.find_free_port('127.0.0.1', launcher.PORTS))"
+cd /mnt/c/Users/cloocus/Documents/CommitTo
+python3 -c "from committo import launcher; print('port', launcher.find_free_port('127.0.0.1', launcher.PORTS))"
 ```
 Expected: 포트 번호 출력(모듈 import·경로 정상).
 
@@ -929,10 +929,10 @@ git add -A && git commit -m "feat: 런처 스크립트 bat/sh"
 - [ ] **Step 2: README.md 작성**
 
 포함할 섹션 (빠른시작 복붙 블록 + "Claude 없이 직접 실행" 상세):
-1. **CommiTomato란** — git 커밋 → 근무일지 자동 초안, 토마토 키캡 GUI.
-2. **빠른 시작 (Windows+WSL)** — clone → `config.json` 만들기(예시 복사) → `CommiTomato.bat` 더블클릭.
+1. **CommitTo란** — git 커밋 → 근무일지 자동 초안, 토마토 키캡 GUI.
+2. **빠른 시작 (Windows+WSL)** — clone → `config.json` 만들기(예시 복사) → `CommitTo.bat` 더블클릭.
 3. **설정 필드 표** — name/email/note_dir/note_prefix/runner/repos (DESIGN.md §4와 동일).
-4. **다른 OS** — Linux/Mac: `./commitomato.sh` (runner=native 자동).
+4. **다른 OS** — Linux/Mac: `./committo.sh` (runner=native 자동).
 5. **동작 원리** — 서버(Windows) + 엔진(WSL/native) 브리지, runner 표.
 6. **트러블슈팅** — 포트 충돌/브라우저 안 열림/WSL 없음/폰트.
 
@@ -950,7 +950,7 @@ git add -A && git commit -m "docs: config 예시 + README"
 - Modify: `Obsidian Vault/근무일지 갱신.bat` (샥으로 교체)
 - Delete: `.claude/scripts/worklog_gui.py`, `.claude/scripts/gen_worklog.py`, `.claude/scripts/worklog.local.txt`
 - Modify: `Obsidian Vault/.gitignore` (worklog.local.txt 줄 제거)
-- Modify: `Obsidian Vault/_명령어 사용법.md` (3번 항목 CommiTomato로 갱신)
+- Modify: `Obsidian Vault/_명령어 사용법.md` (3번 항목 CommitTo로 갱신)
 
 - [ ] **Step 1: 안전 확인 — gen_worklog 자동 호출 hook 없나**
 
@@ -965,8 +965,8 @@ Expected: 결과 없음(스크립트 자기 자신 외 참조 없음). 있으면
 `Obsidian Vault/근무일지 갱신.bat`:
 ```bat
 @echo off
-rem 실제 도구는 옆 폴더 CommiTomato 로 이동함. 이건 호출만.
-call "%~dp0..\CommiTomato\CommiTomato.bat"
+rem 실제 도구는 옆 폴더 CommitTo 로 이동함. 이건 호출만.
+call "%~dp0..\CommitTo\CommitTo.bat"
 ```
 
 - [ ] **Step 3: 중복 도구 파일 삭제 + gitignore 정리**
@@ -980,12 +980,12 @@ rm -f .claude/scripts/worklog.local.txt
 
 - [ ] **Step 4: `_명령어 사용법.md` 3번 항목 갱신**
 
-기존 A(스킬)/B(직접실행)/C(GUI) 내용을 CommiTomato 기준으로 축약·갱신: 도구가 `..\CommiTomato`로 이동했고, 볼트에선 `근무일지 갱신.bat`(샥)만 남았음을 명시. 상세 사용법은 `CommiTomato/README.md`로 링크.
+기존 A(스킬)/B(직접실행)/C(GUI) 내용을 CommitTo 기준으로 축약·갱신: 도구가 `..\CommitTo`로 이동했고, 볼트에선 `근무일지 갱신.bat`(샥)만 남았음을 명시. 상세 사용법은 `CommitTo/README.md`로 링크.
 
 - [ ] **Step 5: 볼트 커밋**
 
 ```bash
-git add -A && git commit -m "refactor: 근무일지 도구를 CommiTomato로 분리, 볼트엔 샥만"
+git add -A && git commit -m "refactor: 근무일지 도구를 CommitTo로 분리, 볼트엔 샥만"
 ```
 > 주: 볼트는 평일 17:40 자동 백업이 있으니 수동 커밋은 선택. 자동 백업에 맡겨도 됨(git-backup 선호).
 
@@ -993,7 +993,7 @@ git add -A && git commit -m "refactor: 근무일지 도구를 CommiTomato로 분
 
 ## Task 11: GitHub Private repo 게시
 
-**Files:** 없음 (CommiTomato repo 전체 push)
+**Files:** 없음 (CommitTo repo 전체 push)
 
 - [ ] **Step 1: gh 인증 확인**
 
@@ -1005,15 +1005,15 @@ Expected: 로그인됨. 아니면 `gh auth login` 안내(사용자가 직접).
 - [ ] **Step 2: DESIGN.md·PLAN.md 포함 커밋 확인 후 repo 생성 + push**
 
 ```bash
-cd /mnt/c/Users/cloocus/Documents/CommiTomato
+cd /mnt/c/Users/cloocus/Documents/CommitTo
 git add DESIGN.md PLAN.md && git commit -m "docs: 설계·구현계획 문서" || true
-gh repo create daxjective/CommiTomato --private --source=. --push
+gh repo create daxjective/CommitTo --private --source=. --push
 ```
 
 - [ ] **Step 3: 확인**
 
 ```bash
-gh repo view daxjective/CommiTomato --web
+gh repo view daxjective/CommitTo --web
 ```
 Expected: Private repo에 코드·문서 올라감.
 

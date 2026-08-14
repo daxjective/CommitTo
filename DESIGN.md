@@ -1,4 +1,4 @@
-# CommiTomato (커밋토) — 설계 문서
+# CommitTo (커밋토) — 설계 문서
 
 > git 커밋 이력을 모아 **근무일지 자동 초안**을 만들고, 토마토 키캡 감성의 GUI로 관리하는 독립 도구.
 > 작성일: 2026-08-11 · 상태: 검토 대기
@@ -9,12 +9,12 @@
 
 | 결정 | 내용 | 왜 |
 |---|---|---|
-| **이름** | CommiTomato / 커밋토 (commit + tomato) | 사용자 지정 |
+| **이름** | CommitTo / 커밋토 (commit + tomato) | 사용자 지정 |
 | **GUI 방식** | ~~tkinter~~ → **웹 UI(HTML) + 파이썬 로컬 서버** | 목업(토마토 키캡·타건음·픽셀폰트 로그)을 tkinter로는 렌더 불가. 웹은 가능 + 설치 0(표준 라이브러리) + 이식성↑ |
 | **커밋 소스** | 로컬 git 저장소 N개 (원격 URL clone 없음) | 사용자 선택 · YAGNI |
-| **배포** | 새 독립 repo `daxjective/CommiTomato` | 사용자 선택 · clone→설정→끝 |
+| **배포** | 새 독립 repo `daxjective/CommitTo` | 사용자 선택 · clone→설정→끝 |
 | **설정** | GUI 설정 화면 → `config.json` (git 제외) | 사용자 선택 · 다른 사용자도 자기 정보만 넣으면 동작 |
-| **위치** | `C:\Users\cloocus\Documents\CommiTomato\` (볼트 옆) | Windows 디스크라 GUI 빠름 |
+| **위치** | `C:\Users\cloocus\Documents\CommitTo\` (볼트 옆) | Windows 디스크라 GUI 빠름 |
 | **볼트** | 기존 도구 파일 제거, 얇은 샥 bat 1개만 | 중복 제거, 관리 1곳 |
 
 ---
@@ -38,7 +38,7 @@
 ## 2. 아키텍처
 
 ```
-[더블클릭 CommiTomato.bat]
+[더블클릭 CommitTo.bat]
         │
         ▼
 [Windows python] launcher.py
@@ -66,13 +66,13 @@
 
 | 파일 | 책임 | 의존 |
 |---|---|---|
-| `commitomato/engine.py` | 커밋로그→자동초안 (기존 엔진 이식, 인터페이스 동일: `--note/--repo/--scan-repo/--title`) | git |
-| `commitomato/config.py` | `config.json` 로드/저장, 기본값, runner 판별, 경로 변환(win↔wsl) | 표준 라이브러리 |
-| `commitomato/server.py` | 로컬 HTTP 서버 + `/api/*` 핸들러, 정적 파일 서빙 | engine, config |
-| `commitomato/launcher.py` | 서버 기동 + 브라우저 앱모드 열기 + 종료 처리 | server |
+| `committo/engine.py` | 커밋로그→자동초안 (기존 엔진 이식, 인터페이스 동일: `--note/--repo/--scan-repo/--title`) | git |
+| `committo/config.py` | `config.json` 로드/저장, 기본값, runner 판별, 경로 변환(win↔wsl) | 표준 라이브러리 |
+| `committo/server.py` | 로컬 HTTP 서버 + `/api/*` 핸들러, 정적 파일 서빙 | engine, config |
+| `committo/launcher.py` | 서버 기동 + 브라우저 앱모드 열기 + 종료 처리 | server |
 | `ui/index.html` | GUI (메인 + 설정 뷰). 목업 스타일 유지 | (CDN 폰트 + 폴백) |
-| `CommiTomato.bat` | Windows 진입점 (self-locating, pythonw) | launcher |
-| `commitomato.sh` | Linux/Mac 진입점 | launcher |
+| `CommitTo.bat` | Windows 진입점 (self-locating, pythonw) | launcher |
+| `committo.sh` | Linux/Mac 진입점 | launcher |
 | `config.example.json` | 설정 템플릿 (커밋됨) | — |
 | `README.md` | 사용법 (독립 실행 상세) | — |
 
@@ -164,8 +164,8 @@ def resolve_runner(cfg):
 ## 8. Repo 구조
 
 ```
-CommiTomato/
-├─ commitomato/
+CommitTo/
+├─ committo/
 │   ├─ engine.py
 │   ├─ config.py
 │   ├─ server.py
@@ -173,8 +173,8 @@ CommiTomato/
 ├─ ui/
 │   ├─ index.html          # 메인 + 설정 (단일 페이지)
 │   └─ fonts/              # Pretendard 400·500·700·800 + Galmuri11 (woff2, 로컬 번들)
-├─ CommiTomato.bat         # Windows 더블클릭
-├─ commitomato.sh          # Linux/Mac
+├─ CommitTo.bat         # Windows 더블클릭
+├─ committo.sh          # Linux/Mac
 ├─ config.example.json
 ├─ .gitignore              # config.json, __pycache__/, *.pyc
 ├─ DESIGN.md               # 이 문서
@@ -191,8 +191,8 @@ CommiTomato/
 | `.claude/scripts/worklog_gui.py` | tkinter GUI | **삭제** |
 | `.claude/scripts/worklog.local.txt` | 설정 | **삭제** (→ config.json) |
 | `.gitignore` worklog.local.txt 줄 | 있음 | 제거(pycache 줄은 유지) |
-| `근무일지 갱신.bat` | 실동작 | **샥 1줄**: `%~dp0..\CommiTomato\CommiTomato.bat` 호출 |
-| `_명령어 사용법.md` 3번 | 볼트 스크립트 설명 | CommiTomato + 샥 방식으로 갱신 |
+| `근무일지 갱신.bat` | 실동작 | **샥 1줄**: `%~dp0..\CommitTo\CommitTo.bat` 호출 |
+| `_명령어 사용법.md` 3번 | 볼트 스크립트 설명 | CommitTo + 샥 방식으로 갱신 |
 
 - 제거 전 확인: 어떤 hook/settings가 `gen_worklog`를 자동 호출하지 않는지 grep.
 
@@ -201,7 +201,7 @@ CommiTomato/
 ## 10. 배포
 
 - `.gitignore`: `config.json`, `__pycache__/`, `*.pyc`
-- `gh repo create daxjective/CommiTomato --private --source=. --push` (**Private 확정** — 나중에 public 전환 가능)
+- `gh repo create daxjective/CommitTo --private --source=. --push` (**Private 확정** — 나중에 public 전환 가능)
 - 다른 사용자: clone → `config.example.json` 복사 → `config.json` 자기 정보 입력(또는 GUI 설정) → 실행.
 
 ---
@@ -231,4 +231,4 @@ CommiTomato/
 1. ~~repo 공개 범위~~ — **Private 확정.**
 2. ~~폰트 오프라인~~ — **로컬 번들 확정** (Pretendard 400·500·700·800 + Galmuri11 Regular → `ui/fonts/`, woff2).
 3. **브라우저 앱모드 종료 UX** — 창 닫아도 서버 남을 수 있음 → `sendBeacon('/api/quit')` + 유휴 타임아웃으로 처리.
-4. **엔진 중복** — claude-workspace의 worklog 스킬 엔진과 CommiTomato 엔진 2벌 공존(각기 다른 진입점). 당분간 허용, 드리프트 시 정리.
+4. **엔진 중복** — claude-workspace의 worklog 스킬 엔진과 CommitTo 엔진 2벌 공존(각기 다른 진입점). 당분간 허용, 드리프트 시 정리.

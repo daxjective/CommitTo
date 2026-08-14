@@ -1,6 +1,6 @@
 import socket, unittest
 from unittest import mock
-from commitomato import launcher
+from committo import launcher
 
 class LauncherTest(unittest.TestCase):
     def test_find_free_port_returns_open_one(self):

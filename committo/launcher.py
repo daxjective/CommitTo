@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 import os, shutil, socket, subprocess, threading, time, webbrowser
 
-from commitomato import config, server
+from committo import config, server
 
 HOST = "127.0.0.1"
 PORTS = [8770, 8771, 8772, 8773, 8774]
@@ -30,7 +30,7 @@ def main():
     port = find_free_port(HOST, PORTS)
     srv = server.make_server(HOST, port, config.DEFAULT_CONFIG_PATH)
     url = f"http://{HOST}:{port}/"
-    print(f"CommiTomato → {url}", flush=True)
+    print(f"CommitTo → {url}", flush=True)
     t = threading.Thread(target=srv.serve_forever, daemon=True)
     t.start()
     time.sleep(0.3)

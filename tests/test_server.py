@@ -1,6 +1,6 @@
 import json, os, tempfile, threading, unittest, urllib.request
 from unittest import mock
-from commitomato import server
+from committo import server
 
 def _req(url, method="GET", data=None):
     body = json.dumps(data).encode() if data is not None else None
@@ -218,12 +218,12 @@ class ExpandHomeTest(unittest.TestCase):
             server._expand_repo_arg("~/x", "native"),
             os.path.expanduser("~/x"))
 
-    @mock.patch("commitomato.server._wsl_home", return_value="/home/tester")
+    @mock.patch("committo.server._wsl_home", return_value="/home/tester")
     def test_wsl_expands_tilde_with_wsl_home(self, _mock_home):
         self.assertEqual(server._expand_home("~/ais/qa", "wsl"),
                          "/home/tester/ais/qa")
 
-    @mock.patch("commitomato.server._wsl_home", return_value="/home/tester")
+    @mock.patch("committo.server._wsl_home", return_value="/home/tester")
     def test_wsl_repo_arg_preserves_email_suffix(self, _mock_home):
         self.assertEqual(
             server._expand_repo_arg("~/ais/qa:me@e.com", "wsl"),

@@ -1,7 +1,7 @@
 import os, subprocess, tempfile, unittest
 from datetime import date
 
-ENGINE = os.path.join(os.path.dirname(__file__), "..", "commitomato", "engine.py")
+ENGINE = os.path.join(os.path.dirname(__file__), "..", "committo", "engine.py")
 
 def _git(repo, *args):
     subprocess.run(["git", "-C", repo, *args], check=True,

@@ -1,4 +1,4 @@
-# 🍅 CommiTomato (커밋토)
+# 🍅 CommitTo (커밋토)
 
 git 커밋만 긁어서 근무일지 자동 초안을 써주는 로컬 도구. 더블클릭 하나로 뜨는 GUI, 설치는 없음(파이썬 표준 라이브러리만 사용).
 
@@ -7,16 +7,16 @@ git 커밋만 긁어서 근무일지 자동 초안을 써주는 로컬 도구. �
 ## 지금 써보기
 
 ```bash
-git clone https://github.com/daxjective/CommiTomato.git
-cd CommiTomato
+git clone https://github.com/daxjective/CommitTo.git
+cd CommitTo
 cp config.example.json config.json   # Windows면 copy config.example.json config.json
 ```
 
 `config.json`에 `email`(내 커밋 필터), `note_dir`(노트 저장 위치), `repos`(내 로컬 git 저장소들)만 채우면 끝. 이 파일은 안 만들어도 상관없음 — 그냥 실행해서 GUI의 `⚙ 설정`에서 입력·저장하면 그때 자동으로 생긴다.
 
 실행:
-- **Windows** → `CommiTomato.bat` 더블클릭
-- **Mac/Linux** → `./commitomato.sh`
+- **Windows** → `CommitTo.bat` 더블클릭
+- **Mac/Linux** → `./committo.sh`
 
 브라우저가 뜨면 `↻ 자동 초안 갱신` 누르면 끝. 바탕화면에 🍅 아이콘 두고 싶으면 `바로가기 만들기.bat` 한 번만 실행.
 
@@ -62,10 +62,10 @@ cp config.example.json config.json   # Windows면 copy config.example.json confi
 ## 동작 원리
 
 ```
-더블클릭 CommiTomato.bat (또는 ./commitomato.sh)
+더블클릭 CommitTo.bat (또는 ./committo.sh)
         │
         ▼
-python -m commitomato.launcher
+python -m committo.launcher
    ├─ 로컬 HTTP 서버 기동 (127.0.0.1, 8770부터 빈 포트 찾음)
    └─ 브라우저 앱모드로 열기 (Edge/Chrome --app=..., 둘 다 없으면 기본 브라우저)
         │
@@ -94,7 +94,7 @@ GUI(ui/index.html) → fetch()로 /api/* 호출
 | 증상 | 해결 |
 |---|---|
 | 포트 충돌 | 8770이 쓰이는 중이면 8771, 8772... 자동으로 다음 빈 포트 찾음. 조치 불필요 |
-| 브라우저가 안 뜸 | Edge/Chrome 앱모드 실패 시 기본 브라우저로 자동 폴백. `commitomato.sh`/`python`으로 터미널 실행했다면 콘솔에 `http://127.0.0.1:<포트>/` 주소가 찍힘. `CommiTomato.bat`(`pythonw`, 콘솔 없음)로 떴는데 안 열리면 `http://127.0.0.1:8770/`부터 직접 입력해보고 8771, 8772...로 넘어가보기 |
+| 브라우저가 안 뜸 | Edge/Chrome 앱모드 실패 시 기본 브라우저로 자동 폴백. `committo.sh`/`python`으로 터미널 실행했다면 콘솔에 `http://127.0.0.1:<포트>/` 주소가 찍힘. `CommitTo.bat`(`pythonw`, 콘솔 없음)로 떴는데 안 열리면 `http://127.0.0.1:8770/`부터 직접 입력해보고 8771, 8772...로 넘어가보기 |
 | Windows인데 WSL 없음 | `runner: "auto"`가 자동으로 `native`로 폴백하니 보통 손댈 필요 없음. 안 되면 `config.json`의 `runner`를 `"native"`로 명시 (단 대상 저장소가 WSL 안에만 있으면 native로는 못 봄 — WSL을 설치하거나 저장소를 Windows 경로로) |
 | 폰트가 깨짐 | `ui/fonts/`(Pretendard·Galmuri11 woff2)가 clone에 같이 왔는지 확인. 로컬 파일이라 인터넷과 무관 |
 | 내 커밋이 안 보임 | `config.json`의 `email`(또는 `repos[].email`)이 git commit author 이메일과 일치하는지 확인. 비워두면(`""`) 그 repo 전체 커밋 포함 |
@@ -110,12 +110,12 @@ GUI(ui/index.html) → fetch()로 /api/* 호출
 WSL 브리지 없이 파이썬이 바로 엔진을 실행한다.
 
 ```bash
-git clone https://github.com/daxjective/CommiTomato.git
-cd CommiTomato
+git clone https://github.com/daxjective/CommitTo.git
+cd CommitTo
 cp config.example.json config.json
 $EDITOR config.json          # email / note_dir / repos 채우기
 
-./commitomato.sh
+./committo.sh
 ```
 
 `runner`는 `"auto"`(기본값) 그대로 두면 Linux/Mac에선 알아서 `native`로 동작한다. 브라우저가 안 뜨면 콘솔에 찍히는 `http://127.0.0.1:<포트>/`를 직접 열면 됨.
