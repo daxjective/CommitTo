@@ -110,6 +110,28 @@ class ServerTest(unittest.TestCase):
         self.assertIn("--month", cmd)
         self.assertEqual(cmd[cmd.index("--month") + 1], "2026-05")
 
+    def test_open_route_opens_selected_month_file(self):
+        from unittest import mock
+        called = {}
+        _req(self.base("/api/config"), "POST",
+             {"note_dir": self.tmp.name, "runner": "native", "repos": []})
+        tgt = json.loads(_req(self.base("/api/target?month=2026-05"))[1])
+        with open(os.path.join(self.tmp.name, tgt["name"]), "w", encoding="utf-8"):
+            pass
+        with mock.patch.object(server, "_open_path",
+                               lambda t: called.__setitem__("t", t) or True):
+            st, body = _req(self.base("/api/open"), "POST", {"month": "2026-05"})
+        self.assertEqual(st, 200)
+        d = json.loads(body)
+        self.assertTrue(d["ok"])
+        self.assertTrue(called["t"].endswith("근무일지_2026-05.md"))
+
+    def test_open_route_missing_file_not_ok(self):
+        _req(self.base("/api/config"), "POST",
+             {"note_dir": self.tmp.name, "runner": "native", "repos": []})
+        st, body = _req(self.base("/api/open"), "POST", {"month": "2099-01"})
+        self.assertFalse(json.loads(body)["ok"])
+
     def test_open_folder_route(self):
         from unittest import mock
         called = {}

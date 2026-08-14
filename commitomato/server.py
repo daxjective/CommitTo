@@ -137,6 +137,18 @@ def open_note(cfg, note_path):
         target = config.to_win(note_path)
     return _open_path(target)
 
+def open_target(cfg, month=None):
+    """선택한 월의 노트 '파일'을 외부 앱으로 연다(미리보기와 별개, 세션 상태와 무관)."""
+    note, _, _, _ = config.build_engine_args(cfg, _target_date(month))
+    note = _expand_home(note, config.resolve_runner(cfg))
+    path = note
+    if os.name == "nt" and path.startswith("/"):
+        path = config.to_win(path)                 # Windows에서 posix 경로 → Windows 경로
+    name = os.path.basename(note)
+    if not os.path.isfile(path):
+        return {"ok": False, "reason": "missing", "name": name}
+    return {"ok": _open_path(path), "name": name}
+
 def open_folder(cfg, path):
     """설정에 적힌 폴더(노트폴더/저장소)를 탐색기로 열어 존재를 눈으로 확인하게."""
     if not path:
@@ -255,8 +267,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, json.dumps(run_engine(cfg, month), ensure_ascii=False))
         if self.path == "/api/open":
             cfg = config.load_config(self.config_path)
-            ok = open_note(cfg, self._json_body().get("note_path"))
-            return self._send(200, json.dumps({"ok": ok}))
+            body = self._json_body()
+            if body.get("note_path"):              # 하위호환: 경로를 직접 준 경우
+                return self._send(200, json.dumps({"ok": open_note(cfg, body["note_path"])}))
+            return self._send(200, json.dumps(
+                open_target(cfg, body.get("month")), ensure_ascii=False))
         if self.path == "/api/open-folder":
             cfg = config.load_config(self.config_path)
             ok = open_folder(cfg, self._json_body().get("path"))
