@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CommiTomato — 근무일지 자동 초안</title>
+<title>CommiTomato — 커밋으로 쓰는 근무일지</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍅</text></svg>">
 <style>
   @font-face{font-family:'Pretendard';font-weight:400;src:url('ui/fonts/Pretendard-Regular.woff2') format('woff2');font-display:swap;}
@@ -90,6 +90,16 @@
     color: var(--text-sub);
     font-weight: 500;
   }
+
+  .tagline {
+    font-size: 12px;
+    color: var(--text-sub);
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+
+  /* 비활성(예: 노트 여는 중) 키캡 */
+  .keycap:disabled { opacity: .7; cursor: default; }
 
   /* 키캡 스타일 공통 */
   .keycap {
@@ -319,12 +329,13 @@
 <div class="widget">
   <div class="header">
     <div class="header-info">
-      <div class="title">🍅 근무일지 자동 초안</div>
+      <div class="title">🍅 CommiTomato</div>
+      <div class="tagline">커밋으로 쓰는 근무일지</div>
       <div class="subtitle">저장 대상: <b id="targetName" title="">…</b></div>
     </div>
     <div class="header-btns">
       <button class="keycap btn-settings" id="btnSettings" title="이름·이메일·노트폴더·저장소 설정">⚙ 설정</button>
-      <button class="keycap btn-close" id="btnEsc" title="설정이 열려 있으면 닫기 · 아니면 종료">ESC</button>
+      <button class="keycap btn-close" id="btnClose" title="닫기 · 종료">✕</button>
     </div>
   </div>
 
@@ -484,11 +495,26 @@
   });
   function escapeHtml(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
 
-  document.getElementById('btnOpen').addEventListener('click', async () => {
-    if (isProcessing) return;
-    appendDivider(); appendLog('<span class="success">▶ 노트 앱을 호출합니다...</span>');
-    await fetch('/api/open', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({note_path:lastNotePath})});
+  const btnOpen = document.getElementById('btnOpen');
+  const btnOpenLabel = btnOpen.querySelector('span');
+  btnOpen.addEventListener('click', async () => {
+    if (isProcessing || btnOpen.disabled) return;
+    btnOpen.disabled = true;
+    const restore = btnOpenLabel ? btnOpenLabel.textContent : '';
+    if (btnOpenLabel) btnOpenLabel.textContent = '⏳ 여는 중…';
+    appendDivider();
+    appendLog('<span class="success">▶ 노트 앱을 여는 중…</span> <span class="dim">(잠깐 걸릴 수 있어요)</span>');
+    const started = Date.now();
+    try {
+      await fetch('/api/open', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({note_path:lastNotePath})});
+    } catch(e) {}
+    // 외부 앱이 실제로 화면에 뜨는 시점은 서버가 알 수 없어 최소 표시시간을 보장한다.
+    setTimeout(() => {
+      if (btnOpenLabel) btnOpenLabel.textContent = restore;
+      btnOpen.disabled = false;
+      appendLog('<span class="success">📄 노트 앱을 열었어요.</span>');
+    }, Math.max(0, 1800 - (Date.now() - started)));
   });
 
   window.addEventListener('unload', () => navigator.sendBeacon('/api/quit'));
@@ -571,19 +597,16 @@
     await loadCfg(); widget.classList.add('settings-open');
   };
   $('btnCancelCfg').onclick=closeSettings;
-  // ESC: 설정이 열려 있으면 닫기 → 아니면 종료. 키보드 Esc 는 설정 닫기 전용(실수 종료 방지).
+  // ✕ 닫기: 항상 앱 종료(창 X의 보편적 의미). 키보드 Esc 는 설정 열림 시 닫기 전용.
   async function quitApp(){
     appendLog('<span class="success">🍅 종료합니다 — 이 창은 닫으셔도 됩니다.</span>');
     try{ await fetch('/api/quit',{method:'POST'}); }catch(e){}
     window.close();
   }
-  function onEsc(fromKey){
-    if(widget.classList.contains('settings-open')){ closeSettings(); return; }
-    if(fromKey) return;
-    quitApp();
-  }
-  $('btnEsc').onclick=()=>onEsc(false);
-  document.addEventListener('keydown', e=>{ if(e.key==='Escape') onEsc(true); });
+  $('btnClose').onclick=quitApp;
+  document.addEventListener('keydown', e=>{
+    if(e.key==='Escape' && widget.classList.contains('settings-open')) closeSettings();
+  });
   document.querySelector('[data-open="fNoteDir"]').onclick=()=>openFolder($('fNoteDir').value);
   document.querySelector('[data-pick="fNoteDir"]').onclick=()=>pickInto($('fNoteDir'));
   wirePath($('fNoteDir'));
@@ -616,7 +639,9 @@
   }
   function updateMonthNote(){
     const mp = $('monthPick'), note = $('monthNote'); if(!mp || !note) return;
-    note.textContent = (mp.value && mp.value !== currentMonthStr()) ? '과거 달 백필 · 커밋만' : '';
+    const past = mp.value && mp.value !== currentMonthStr();
+    note.textContent = past ? '지난 달은 커밋 기록만 모아요' : '';
+    note.title = past ? "‘파일 수정’ 기록은 오늘 것만 잡히기 때문에, 지난 달은 git 커밋만 반영돼요." : '';
   }
   (function initMonthPick(){
     const mp = $('monthPick'); if(!mp) return;
