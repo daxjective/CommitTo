@@ -37,7 +37,7 @@ def main():
     cmd = browser_command(url)
     if cmd:
         try:
-            subprocess.Popen(cmd)
+            subprocess.Popen(cmd, **config.NO_WINDOW)
         except Exception:
             webbrowser.open(url)              # 앱모드 실행 실패 시 폴백
     else:

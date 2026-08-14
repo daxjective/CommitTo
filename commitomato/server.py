@@ -13,7 +13,8 @@ ENGINE = os.path.join(config.PKG_DIR, "engine.py")
 @functools.lru_cache(maxsize=1)
 def _wsl_home():
     r = subprocess.run(["wsl", "bash", "-lc", 'printf %s "$HOME"'],
-                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+                       capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       **config.NO_WINDOW)
     return (r.stdout or "").strip()
 
 def _expand_home(path, runner):
@@ -61,7 +62,7 @@ def run_engine(cfg, month=None):
     for ra in repo_args:
         cmd += ["--repo", ra]
     p = subprocess.run(cmd, capture_output=True, text=True,
-                       encoding="utf-8", errors="replace")
+                       encoding="utf-8", errors="replace", **config.NO_WINDOW)
     out = (p.stdout or "") + (p.stderr or "")
     note_path = None
     for line in out.splitlines():
@@ -84,7 +85,8 @@ def _open_path(target):
 
 def _cmd_ok(cmd):
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=10).returncode == 0
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=10,
+                              **config.NO_WINDOW).returncode == 0
     except Exception:
         return False
 
@@ -174,7 +176,7 @@ def scan_repos(cfg):
     base = ["wsl", "bash", "-lc", SCAN_SCRIPT] if runner == "wsl" else ["bash", "-lc", SCAN_SCRIPT]
     try:
         r = subprocess.run(base, capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=25)
+                           encoding="utf-8", errors="replace", timeout=25, **config.NO_WINDOW)
     except Exception:
         return []
     seen, out = set(), []
@@ -193,7 +195,7 @@ def pick_folder(initial):
     try:
         r = subprocess.run([sys.executable, "-m", "commitomato.pick_folder", init],
                            capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", cwd=ROOT)
+                           encoding="utf-8", errors="replace", cwd=ROOT, **config.NO_WINDOW)
     except Exception:
         return ""
     picked = (r.stdout or "").strip()

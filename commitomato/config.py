@@ -4,6 +4,11 @@ import json, os, posixpath, shutil, subprocess
 PKG_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_CONFIG_PATH = os.path.join(PKG_DIR, "..", "config.json")
 
+# Windows에서 wsl.exe/git 등 콘솔 프로그램을 띄울 때 잠깐 뜨는 검은 콘솔 창을 숨긴다.
+# (pythonw 로 실행돼 부모에 콘솔이 없으면 콘솔 자식마다 새 창이 깜빡임 → 이 플래그로 차단)
+# 다른 OS(비-nt)에서는 빈 dict 라 아무 영향 없음.
+NO_WINDOW = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
+
 DEFAULTS = {
     "name": "",
     "email": "",
@@ -61,10 +66,12 @@ def to_wsl(path):
     # 이스케이프로 먹혀 구분자가 통째로 사라진다("C:\a\b" → "C:ab" → wslpath 실패).
     # 슬래시 경로는 정상 변환된다. 한글 경로 대비로 UTF-8 강제.
     r = subprocess.run(["wsl", "wslpath", "-a", path.replace("\\", "/")],
-                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+                       capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       **NO_WINDOW)
     return r.stdout.strip()
 
 def to_win(path):
     r = subprocess.run(["wsl", "wslpath", "-w", path],
-                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+                       capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       **NO_WINDOW)
     return r.stdout.strip()

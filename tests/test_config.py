@@ -23,6 +23,12 @@ class ConfigTest(unittest.TestCase):
             self.assertEqual(again["email"], "me@ex.com")
             self.assertEqual(again["repos"], [{"path": "~/r1"}])
 
+    def test_no_window_is_dict(self):
+        # Windows에선 콘솔 숨김 플래그, 그 외 OS에선 빈 dict(무영향)
+        self.assertIsInstance(config.NO_WINDOW, dict)
+        if os.name != "nt":
+            self.assertEqual(config.NO_WINDOW, {})
+
     def test_resolve_runner_forced(self):
         self.assertEqual(config.resolve_runner({"runner": "native"}), "native")
         self.assertEqual(config.resolve_runner({"runner": "wsl"}), "wsl")
