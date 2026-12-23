@@ -18,7 +18,7 @@
 - **보안:** 서버는 `127.0.0.1`만 바인딩. `config.json`은 `.gitignore`.
 - **UI 언어:** 한국어. 목업의 토마토 키캡 룩·타건음·픽셀폰트 로그 유지.
 - **repo:** `daxjective/CommitTo` **Private**.
-- **작업 루트:** `C:\Users\cloocus\Documents\CommitTo` = WSL `/mnt/c/Users/cloocus/Documents/CommitTo`.
+- **작업 루트:** `C:\Users\me\Documents\CommitTo` = WSL `/mnt/c/Users/me/Documents/CommitTo`.
 
 ---
 
@@ -45,7 +45,7 @@
 
 **Files:**
 - Create: `committo/__init__.py`, `committo/engine.py`, `.gitignore`, `tests/__init__.py`, `tests/test_engine.py`
-- Run in: `/mnt/c/Users/cloocus/Documents/CommitTo`
+- Run in: `/mnt/c/Users/me/Documents/CommitTo`
 
 **Interfaces:**
 - Produces: `committo/engine.py` 독립 스크립트. 실행 `python3 committo/engine.py --note <p> --repo <path[:email]> [--scan-repo <p>] [--title <t>]` → 노트 파일 생성/갱신 + stdout `갱신 완료: <p>`.
@@ -53,7 +53,7 @@
 - [ ] **Step 1: git init + .gitignore**
 
 ```bash
-cd /mnt/c/Users/cloocus/Documents/CommitTo
+cd /mnt/c/Users/me/Documents/CommitTo
 git init -b main
 ```
 
@@ -112,7 +112,7 @@ if __name__ == "__main__":
 
 - [ ] **Step 4: 실패 확인**
 
-Run: `cd /mnt/c/Users/cloocus/Documents/CommitTo && python3 -m unittest tests.test_engine -v`
+Run: `cd /mnt/c/Users/me/Documents/CommitTo && python3 -m unittest tests.test_engine -v`
 Expected: 만약 복사 누락이면 FAIL. 복사 정상이면 바로 PASS (엔진은 검증된 원본).
 
 - [ ] **Step 5: PASS 확인 후 커밋**
@@ -807,7 +807,7 @@ $('btnSaveCfg').onclick=async()=>{
 - [ ] **Step 6: 서버로 수동 확인**
 
 ```bash
-cd /mnt/c/Users/cloocus/Documents/CommitTo
+cd /mnt/c/Users/me/Documents/CommitTo
 python3 -c "from committo import server; s=server.make_server('127.0.0.1',8770,'config.json'); import threading; threading.Thread(target=s.serve_forever,daemon=True).start(); import urllib.request; print('index ok:', 'settingsView' in urllib.request.urlopen('http://127.0.0.1:8770/').read().decode()); s.shutdown()"
 ```
 Expected: `index ok: True` (설정 뷰 포함 확인). 자동 서버 테스트도 여전히 통과:
@@ -831,7 +831,7 @@ git add -A && git commit -m "feat: GUI 목업 이식 + API 연동 + 설정 화�
 - [ ] **Step 1: 폰트 5개 다운로드 (인터넷 필요, 최초 1회)**
 
 ```bash
-cd /mnt/c/Users/cloocus/Documents/CommitTo && mkdir -p ui/fonts && cd ui/fonts
+cd /mnt/c/Users/me/Documents/CommitTo && mkdir -p ui/fonts && cd ui/fonts
 B=https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.8/dist/web/static/woff2
 curl -fsSL -o Pretendard-Regular.woff2   $B/Pretendard-Regular.woff2
 curl -fsSL -o Pretendard-Medium.woff2    $B/Pretendard-Medium.woff2
@@ -892,7 +892,7 @@ chmod +x committo.sh
 - [ ] **Step 3: 모듈 실행 경로 확인 (native로 헤드리스 기동 후 종료)**
 
 ```bash
-cd /mnt/c/Users/cloocus/Documents/CommitTo
+cd /mnt/c/Users/me/Documents/CommitTo
 python3 -c "from committo import launcher; print('port', launcher.find_free_port('127.0.0.1', launcher.PORTS))"
 ```
 Expected: 포트 번호 출력(모듈 import·경로 정상).
@@ -955,7 +955,7 @@ git add -A && git commit -m "docs: config 예시 + README"
 - [ ] **Step 1: 안전 확인 — gen_worklog 자동 호출 hook 없나**
 
 ```bash
-cd "/mnt/c/Users/cloocus/Documents/Obsidian Vault"
+cd "/mnt/c/Users/me/Documents/Obsidian Vault"
 grep -rn "gen_worklog\|worklog_gui" .claude/ 2>/dev/null | grep -v "scripts/"
 ```
 Expected: 결과 없음(스크립트 자기 자신 외 참조 없음). 있으면 그 hook부터 처리.
@@ -972,7 +972,7 @@ call "%~dp0..\CommitTo\CommitTo.bat"
 - [ ] **Step 3: 중복 도구 파일 삭제 + gitignore 정리**
 
 ```bash
-cd "/mnt/c/Users/cloocus/Documents/Obsidian Vault"
+cd "/mnt/c/Users/me/Documents/Obsidian Vault"
 git rm .claude/scripts/worklog_gui.py .claude/scripts/gen_worklog.py
 rm -f .claude/scripts/worklog.local.txt
 ```
@@ -1005,7 +1005,7 @@ Expected: 로그인됨. 아니면 `gh auth login` 안내(사용자가 직접).
 - [ ] **Step 2: DESIGN.md·PLAN.md 포함 커밋 확인 후 repo 생성 + push**
 
 ```bash
-cd /mnt/c/Users/cloocus/Documents/CommitTo
+cd /mnt/c/Users/me/Documents/CommitTo
 git add DESIGN.md PLAN.md && git commit -m "docs: 설계·구현계획 문서" || true
 gh repo create daxjective/CommitTo --private --source=. --push
 ```

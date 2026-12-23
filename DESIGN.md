@@ -14,7 +14,7 @@
 | **커밋 소스** | 로컬 git 저장소 N개 (원격 URL clone 없음) | 사용자 선택 · YAGNI |
 | **배포** | 새 독립 repo `daxjective/CommitTo` | 사용자 선택 · clone→설정→끝 |
 | **설정** | GUI 설정 화면 → `config.json` (git 제외) | 사용자 선택 · 다른 사용자도 자기 정보만 넣으면 동작 |
-| **위치** | `C:\Users\cloocus\Documents\CommitTo\` (볼트 옆) | Windows 디스크라 GUI 빠름 |
+| **위치** | `C:\Users\me\Documents\CommitTo\` (볼트 옆) | Windows 디스크라 GUI 빠름 |
 | **볼트** | 기존 도구 파일 제거, 얇은 샥 bat 1개만 | 중복 제거, 관리 1곳 |
 
 ---
@@ -83,13 +83,13 @@
 ```json
 {
   "name": "다빈",
-  "email": "daxjective@gmail.com",
-  "note_dir": "C:\\Users\\cloocus\\Documents\\Obsidian Vault\\40.일지\\01.ais",
+  "email": "me@example.com",
+  "note_dir": "C:\\Users\\me\\Documents\\notes",
   "note_prefix": "근무일지",
   "runner": "auto",
   "repos": [
-    { "path": "~/ais/qa" },
-    { "path": "~/ais/cloosphere-docs", "email": "daxjective@gmail.com" }
+    { "path": "~/work/repo-a" },
+    { "path": "~/work/shared-repo", "email": "me@example.com" }
   ]
 }
 ```
